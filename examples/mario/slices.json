@@ -1,0 +1,59 @@
+{
+  "source_sha256": "913cb6234cc55a9b932fa114fa6107b62382e5b5c17cf2eae803cbab23c80070",
+  "plates": [
+    {
+      "id": 1,
+      "moves": 60657,
+      "gcode_sha256": "1e49d469804bf1d9679c8e7d787fa06b4ec04e42bc14b91a4dc71f325771c8b6",
+      "warnings": ""
+    },
+    {
+      "id": 2,
+      "moves": 100183,
+      "gcode_sha256": "cbb28433c87a51be304d4d986458f06b89990b5ca5131c7e8e702ab95abcbe2c",
+      "warnings": ""
+    },
+    {
+      "id": 3,
+      "moves": 298551,
+      "gcode_sha256": "24d11f80fa82f7ceb3280bfc48e0edfae30df24574a08333d36416641a042cfb",
+      "warnings": ""
+    },
+    {
+      "id": 4,
+      "moves": 366233,
+      "gcode_sha256": "ac92c6360f4ec042ae05f44cf2c567092d06f51de30b76465fdfb278ccf4b3f6",
+      "warnings": ""
+    },
+    {
+      "id": 5,
+      "moves": 110659,
+      "gcode_sha256": "796ae3f06c12be5bbbaf243dd9797d5cd0ef741ab7a594dcf83497c7deee30d4",
+      "warnings": ""
+    },
+    {
+      "id": 6,
+      "moves": 7627,
+      "gcode_sha256": "b27f53421cd0680ad461f5a5e2de41f6bc7c10f1cb716e49cc0c9584364d5587",
+      "warnings": ""
+    },
+    {
+      "id": 7,
+      "moves": 322952,
+      "gcode_sha256": "e96750790aa654f8afc3ba270634315465dcf05625bf747179eb0ec3fe5cfd55",
+      "warnings": ""
+    },
+    {
+      "id": 8,
+      "moves": 88683,
+      "gcode_sha256": "b61833e792d8551af4a77a1b836568574c1665f46fe64059f7da67db585f6c0e",
+      "warnings": ""
+    },
+    {
+      "id": 9,
+      "moves": 47224,
+      "gcode_sha256": "522ef11fd2583d223cd1e658260569fcb02dded2cc7af637ceb0e31babfda793",
+      "warnings": "It seems object 组合体 has floating regions. Please re-orient the object or enable support generation."
+    }
+  ]
+}

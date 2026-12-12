@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FigurineFlow · 手办工作台</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><i></i>FigurineFlow</div>
+      <span class="divider"></span>
+      <select id="projects" aria-label="切换项目"></select>
+      <div class="spacer"></div>
+      <button id="history" hidden>版本记录</button>
+      <button id="create" class="dark">＋ 新建项目</button>
+    </header>
+    <main>
+      <aside>
+        <h2>制作流程</h2>
+        <nav></nav>
+        <div class="railfoot"><button id="demo">打开小灯菇试件 ↗</button></div>
+      </aside>
+      <section class="stage">
+        <div id="caption"></div>
+        <h1></h1>
+        <div id="media"></div>
+        <div id="tabs"></div>
+        <div id="files"></div>
+      </section>
+      <section id="details"></section>
+    </main>
+    <dialog id="new">
+      <form>
+        <h2>新建手办项目</h2>
+        <label
+          >项目名称<input name="title" placeholder="例如，蘑菇灯" maxlength="100" required
+        /></label>
+        <label
+          >目标高度（mm）<input name="height" type="number" step="any" min="0.01" required
+        /></label>
+        <label>从这里开始<select name="start"></select></label>
+        <label
+          >参考特征、材料与机器<textarea
+            name="brief"
+            placeholder="记录必须保留的细节和已有文件版本"
+          ></textarea>
+        </label>
+        <footer>
+          <button type="button" data-close>取消</button><button class="primary">创建项目</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="popup"></dialog>
+    <div role="status" hidden id="toast"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,376 @@
+{
+  "printer": "Bambu Lab A1",
+  "nozzle": [
+    "0.4"
+  ],
+  "profile": "0.20mm Standard @BBL A1",
+  "sha256": "913cb6234cc55a9b932fa114fa6107b62382e5b5c17cf2eae803cbab23c80070",
+  "colours": [
+    "#4D3324",
+    "#AE835B",
+    "#0056B8",
+    "#C12E1F",
+    "#FFFFFF",
+    "#FEC600",
+    "#ECC3B2",
+    "#000000"
+  ],
+  "plates": [
+    {
+      "number": 1,
+      "name": "01 鞋面棕",
+      "objects": [
+        {
+          "object_id": "2",
+          "part_ids": [
+            "05a"
+          ],
+          "parts": [
+            "右鞋面"
+          ],
+          "slot": "1",
+          "layer_mm": "0.12",
+          "supports": "0"
+        },
+        {
+          "object_id": "28",
+          "part_ids": [
+            "06a"
+          ],
+          "parts": [
+            "左鞋面"
+          ],
+          "slot": "1",
+          "layer_mm": "0.12",
+          "supports": "0"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "name": "02 鞋底棕",
+      "objects": [
+        {
+          "object_id": "49",
+          "part_ids": [
+            "05b",
+            "06b"
+          ],
+          "parts": [
+            "右鞋底",
+            "左鞋底"
+          ],
+          "slot": "2",
+          "layer_mm": "0.12",
+          "supports": "1"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "name": "03 背带裤蓝",
+      "objects": [
+        {
+          "object_id": "4",
+          "part_ids": [
+            "00"
+          ],
+          "parts": [
+            "背带裤"
+          ],
+          "slot": "3",
+          "layer_mm": "0.12",
+          "supports": "1"
+        },
+        {
+          "object_id": "10",
+          "part_ids": [
+            "23b",
+            "24b"
+          ],
+          "parts": [
+            "左眼虹膜",
+            "右眼虹膜"
+          ],
+          "slot": "3",
+          "layer_mm": "0.08",
+          "supports": "0"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "name": "04 红色",
+      "objects": [
+        {
+          "object_id": "12",
+          "part_ids": [
+            "01"
+          ],
+          "parts": [
+            "帽体"
+          ],
+          "slot": "4",
+          "layer_mm": "0.2",
+          "supports": "1"
+        },
+        {
+          "object_id": "14",
+          "part_ids": [
+            "28"
+          ],
+          "parts": [
+            "上衣"
+          ],
+          "slot": "4",
+          "layer_mm": "0.2",
+          "supports": "1"
+        },
+        {
+          "object_id": "18",
+          "part_ids": [
+            "16"
+          ],
+          "parts": [
+            "右袖"
+          ],
+          "slot": "4",
+          "layer_mm": "0.2",
+          "supports": "1"
+        },
+        {
+          "object_id": "22",
+          "part_ids": [
+            "04"
+          ],
+          "parts": [
+            "左袖"
+          ],
+          "slot": "4",
+          "layer_mm": "0.2",
+          "supports": "1"
+        },
+        {
+          "object_id": "24",
+          "part_ids": [
+            "26"
+          ],
+          "parts": [
+            "M 字标"
+          ],
+          "slot": "4",
+          "layer_mm": "0.12",
+          "supports": "0"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "name": "05 白色",
+      "objects": [
+        {
+          "object_id": "30",
+          "part_ids": [
+            "18"
+          ],
+          "parts": [
+            "右手套"
+          ],
+          "slot": "5",
+          "layer_mm": "0.2",
+          "supports": "1"
+        },
+        {
+          "object_id": "32",
+          "part_ids": [
+            "27"
+          ],
+          "parts": [
+            "左手套"
+          ],
+          "slot": "5",
+          "layer_mm": "0.2",
+          "supports": "1"
+        },
+        {
+          "object_id": "42",
+          "part_ids": [
+            "23a"
+          ],
+          "parts": [
+            "左眼白（含高光）"
+          ],
+          "slot": "5",
+          "layer_mm": "0.08",
+          "supports": "0"
+        },
+        {
+          "object_id": "44",
+          "part_ids": [
+            "24a"
+          ],
+          "parts": [
+            "右眼白（含高光）"
+          ],
+          "slot": "5",
+          "layer_mm": "0.08",
+          "supports": "0"
+        },
+        {
+          "object_id": "46",
+          "part_ids": [
+            "15"
+          ],
+          "parts": [
+            "帽徽底"
+          ],
+          "slot": "5",
+          "layer_mm": "0.08",
+          "supports": "0"
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "name": "06 黄色",
+      "objects": [
+        {
+          "object_id": "7",
+          "part_ids": [
+            "19",
+            "21"
+          ],
+          "parts": [
+            "右纽扣",
+            "左纽扣"
+          ],
+          "slot": "6",
+          "layer_mm": "0.08",
+          "supports": "0"
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "name": "07 肤色",
+      "objects": [
+        {
+          "object_id": "34",
+          "part_ids": [
+            "17a"
+          ],
+          "parts": [
+            "脸部"
+          ],
+          "slot": "7",
+          "layer_mm": "0.08",
+          "supports": "1"
+        },
+        {
+          "object_id": "36",
+          "part_ids": [
+            "11"
+          ],
+          "parts": [
+            "鼻子"
+          ],
+          "slot": "7",
+          "layer_mm": "0.08",
+          "supports": "1"
+        },
+        {
+          "object_id": "38",
+          "part_ids": [
+            "10"
+          ],
+          "parts": [
+            "右耳"
+          ],
+          "slot": "7",
+          "layer_mm": "0.08",
+          "supports": "1"
+        },
+        {
+          "object_id": "40",
+          "part_ids": [
+            "12"
+          ],
+          "parts": [
+            "左耳"
+          ],
+          "slot": "7",
+          "layer_mm": "0.08",
+          "supports": "1"
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "name": "08 头发深棕",
+      "objects": [
+        {
+          "object_id": "16",
+          "part_ids": [
+            "08"
+          ],
+          "parts": [
+            "后发"
+          ],
+          "slot": "1",
+          "layer_mm": "0.12",
+          "supports": "1"
+        },
+        {
+          "object_id": "20",
+          "part_ids": [
+            "14"
+          ],
+          "parts": [
+            "左鬓发"
+          ],
+          "slot": "1",
+          "layer_mm": "0.08",
+          "supports": "1"
+        },
+        {
+          "object_id": "26",
+          "part_ids": [
+            "13"
+          ],
+          "parts": [
+            "右鬓发"
+          ],
+          "slot": "1",
+          "layer_mm": "0.08",
+          "supports": "1"
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "name": "09 黑色",
+      "objects": [
+        {
+          "object_id": "55",
+          "part_ids": [
+            "09",
+            "23c",
+            "24c",
+            "22",
+            "25"
+          ],
+          "parts": [
+            "胡须",
+            "左眼瞳孔",
+            "右眼瞳孔",
+            "右眉",
+            "左眉"
+          ],
+          "slot": "8",
+          "layer_mm": "0.08",
+          "supports": "0"
+        }
+      ]
+    }
+  ]
+}

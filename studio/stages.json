@@ -1,0 +1,110 @@
+[
+  {
+    "id": "source",
+    "title": "参考与定尺",
+    "skill": "reference-analysis",
+    "brief": "对齐可信视图，记下目标尺寸、姿态和必须保留的特征。",
+    "checks": [
+      "主图与补充视角已标注",
+      "成品高度、单位和推定区域已确认"
+    ],
+    "groups": [
+      "jpg jpeg png webp glb stl 3mf blend obj"
+    ]
+  },
+  {
+    "id": "model",
+    "title": "造型与修面",
+    "skill": "figurine-modeling",
+    "brief": "保存可编辑母版，用同机位对照检查轮廓和高光。",
+    "checks": [
+      "可见外壁和造型已确认",
+      "正侧、斜视及易漏部位已复核"
+    ],
+    "groups": [
+      "blend glb obj stl",
+      "png jpg jpeg webp"
+    ]
+  },
+  {
+    "id": "split",
+    "title": "分色拆件",
+    "skill": "color-partition",
+    "brief": "沿分色边界拆出可独立打印的实体，记录零件编号和配合关系。",
+    "checks": [
+      "封闭性、尺寸与实体数已复核",
+      "分色线、装入口和剩余壁厚已检查"
+    ],
+    "groups": [
+      "stl 3mf",
+      "csv json"
+    ]
+  },
+  {
+    "id": "fit",
+    "title": "装配试配",
+    "skill": "figurine-assembly",
+    "brief": "分别验证到位、装入行程和试件配合，保留原有展示面。",
+    "checks": [
+      "各配合面在目标尺寸下复测",
+      "已检查装入顺序、干涉和外露缝隙"
+    ],
+    "groups": [
+      "md json csv pdf"
+    ]
+  },
+  {
+    "id": "layout",
+    "title": "摆盘与导出",
+    "skill": "figurine-print-planner",
+    "brief": "平衡着床稳定性、支撑、层纹与接缝，保留手工摆盘基准。",
+    "checks": [
+      "按实际颜色、喷嘴和机器回读",
+      "首层、装配后可见面和盘内间距已检查"
+    ],
+    "groups": [
+      "3mf"
+    ]
+  },
+  {
+    "id": "slice",
+    "title": "逐盘复切",
+    "skill": "fdm-print-validation",
+    "brief": "从本版 3MF 逐盘生成刀路。复核告警、外墙起点和支撑接触。",
+    "checks": [
+      "全部盘号和有效挤出已核对",
+      "警告、Z 缝与支撑已人工复看"
+    ],
+    "groups": [
+      "json"
+    ]
+  },
+  {
+    "id": "print",
+    "title": "实打验证",
+    "skill": "physical-proof",
+    "brief": "记录实际工艺与干装结果，检查色缝、止挡、站稳和表面。",
+    "checks": [
+      "实物来自本轮工程",
+      "已干装并确认各接口与站姿"
+    ],
+    "groups": [
+      "jpg jpeg png webp",
+      "md json csv txt"
+    ]
+  },
+  {
+    "id": "guide",
+    "title": "拼装与发布",
+    "skill": "figurine-assembly-guide",
+    "brief": "从定版工程重建找件表、拼装图与发布资料。",
+    "checks": [
+      "编号、左右、分盘和装入顺序一致",
+      "PDF 逐页检查，交付工程与定版一致"
+    ],
+    "groups": [
+      "pdf",
+      "csv json"
+    ]
+  }
+]

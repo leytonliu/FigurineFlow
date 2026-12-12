@@ -1,0 +1,5 @@
+id,file,color,role,assembly_axis
+01,01-cream.stl,cream,body,base
+02,02-orange.stl,orange,cap,-Z
+03,03-ink.stl,ink,eye A,+Y
+04,04-ink.stl,ink,eye B,+Y
