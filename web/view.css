@@ -1,0 +1,314 @@
+/* The viewport is a separate dark inspection surface in both application themes. */
+.scene {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  --v-ink: #f2efff;
+  --v-soft: #c4bddc;
+  --v-border: #e6dfff22;
+  --v-active: #d9c8ff;
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle, #d4d4ff20 0.85px, transparent 1px) center/21px 21px,
+    radial-gradient(ellipse at 50% 41%, #3b305c 0%, #221d38 49%, #151321 97%);
+}
+.scene > canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.scene .v-load {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 13px;
+  color: var(--v-soft);
+}
+.scene .v-tools {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--v-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  user-select: none;
+}
+.scene .v-group {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 2px;
+  color: var(--v-soft);
+  background: #100f1ce0;
+  border: 1px solid var(--v-border);
+  border-radius: 13px;
+  box-shadow: 0 4px 16px #09081d21;
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+.scene .v-group[hidden] {
+  display: none !important;
+}
+.scene .v-tools button {
+  border: none;
+  background: transparent;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: normal;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+  color: inherit;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.scene .v-tools svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.scene .v-tools .v-plane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #43fada13;
+  stroke: #72ffe0cc;
+  stroke-width: 1.3px;
+  stroke-dasharray: 6 4;
+}
+.scene .v-cut {
+  position: absolute;
+  top: 59px;
+  right: 14px;
+  font:
+    600 11px/1.5 ui-monospace,
+    monospace;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #183132dd;
+  color: #93ffe6;
+}
+.scene .v-plane[hidden],
+.scene .v-cut[hidden] {
+  display: none;
+}
+.scene .v-tools button:disabled {
+  cursor: default;
+  opacity: 0.32;
+}
+.scene .v-tools button:enabled:hover {
+  color: white;
+  background: #d9cdff24;
+}
+.scene .v-tools button:focus-visible {
+  outline: 2px solid var(--v-active);
+}
+.scene .v-tools button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  color: var(--v-active);
+  background: #9f7cff40;
+}
+.scene .v-presets {
+  left: 14px;
+  top: 14px;
+}
+.scene .v-presets button {
+  padding-inline: 10px;
+}
+.scene .v-tools .v-parts {
+  right: 14px;
+  top: 14px;
+  padding: 5px 12px;
+  min-height: 40px;
+  background: #100f1ce0;
+  border: 1px solid var(--v-border);
+  border-radius: 13px;
+  color: var(--v-soft);
+}
+.scene .v-dock,
+.scene .v-spread {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 14px;
+  max-width: calc(100% - 12px);
+}
+.scene .v-dock i {
+  height: 16px;
+  width: 1px;
+  background: var(--v-border);
+  margin-inline: 3px;
+}
+.scene .v-zoom {
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+  text-align: center;
+  font-size: 11px;
+}
+.scene .v-spread {
+  bottom: 61px;
+  padding: 8px 13px;
+}
+.scene .v-spread label {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 8px;
+  color: inherit;
+  font: inherit;
+  margin: 0;
+}
+.scene .v-spread input[type="range"] {
+  padding: 0;
+  max-width: 36cqw;
+  width: 120px;
+  height: 16px;
+  min-height: 0;
+  display: inline-block;
+  margin: 0;
+  border: none;
+  accent-color: #b697ff;
+  cursor: ew-resize;
+}
+.scene .v-spread output {
+  min-width: 32px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.scene .v-drawer {
+  top: 62px;
+  right: 14px;
+  width: min(266px, calc(100% - 28px));
+  z-index: 1;
+  max-height: calc(100% - 130px);
+  flex-direction: column;
+  align-items: stretch;
+  background: #141224f2;
+  padding: 7px;
+}
+.scene .v-head {
+  display: flex;
+  align-items: center;
+  padding: 0 0 4px 8px;
+  gap: 4px;
+  border-bottom: 1px solid var(--v-border);
+}
+.scene .v-head button:first-child {
+  margin-left: auto;
+  color: var(--v-active);
+}
+.scene .v-list {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #655985 transparent;
+}
+.scene .v-list > div {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding-block: 3px;
+}
+.scene .v-list > div .v-label {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.scene .v-label i {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid #fff3;
+}
+.scene .v-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scene .v-label.v-muted {
+  opacity: 0.5;
+}
+.scene .v-info {
+  position: absolute;
+  top: 67px;
+  left: 18px;
+  font-size: 11px;
+  line-height: 1.65;
+  text-shadow: 0 1px 4px #0d092d;
+  max-width: calc(100% - 34px);
+}
+.scene .v-info b {
+  color: var(--v-active);
+  font-weight: 600;
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scene .v-info span {
+  color: var(--v-soft);
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 445px) {
+  .scene .v-dock button {
+    padding: 5px;
+    min-width: 27px;
+  }
+  .scene .v-dock button[data-tool="spread"] span {
+    display: none;
+  }
+  .scene .v-presets button {
+    padding-inline: 7px;
+  }
+  .scene .v-tools .v-parts {
+    right: 8px;
+    padding-inline: 8px;
+    top: 8px;
+  }
+  .scene .v-presets {
+    left: 8px;
+    top: 8px;
+  }
+  .scene .v-info {
+    top: 54px;
+    left: 12px;
+  }
+  .scene .v-dock {
+    bottom: 9px;
+  }
+  .scene .v-spread {
+    bottom: 54px;
+  }
+}
+@container (max-width: 304px) {
+  .scene .v-zoom,
+  .scene .v-dock i,
+  .scene .v-presets svg {
+    display: none;
+  }
+  .scene .v-tools button {
+    padding-inline: 4px;
+    min-width: 24px;
+  }
+}

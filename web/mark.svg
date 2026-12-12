@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+<defs><linearGradient id="f" x2=".85" y2="1"><stop stop-color="#faedff"/><stop offset=".45" stop-color="#be9aff"/><stop offset="1" stop-color="#734cff"/></linearGradient></defs>
+<g fill="url(#f)"><path d="M3 11Q3 9 5 8L18 1.8Q20 1 22 1.8L36 8.5 19 17 3 24.8Z"/><path d="M3 28 19 20.3 36 12V20L19 28.5 3 36Z"/><path d="M21 31 36 23.6V30L21 38Z"/></g></svg>

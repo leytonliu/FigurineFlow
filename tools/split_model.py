@@ -112,6 +112,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--format", choices=("stl", "obj"), default="stl")
     parser.add_argument(
+        "--assembly-space",
+        action="store_true",
+        help="Preserve the assembled positions instead of centering and dropping each half",
+    )
+    parser.add_argument(
         "--overwrite", action="store_true", help="Replace generated files in an existing directory"
     )
     return parser
@@ -685,7 +690,10 @@ def main(argv: list[str] | None = None) -> int:
         dimensions = tuple(high[index] - low[index] for index in range(3))
         checks = mesh_check(bmesh, piece)
         filename = f"part_{number:02d}.{args.format}"
-        export_piece(bpy, Matrix, piece, args.output_dir / filename, args.format)
+        if args.assembly_space:
+            export_selected(bpy, piece, args.output_dir / filename, args.format)
+        else:
+            export_piece(bpy, Matrix, piece, args.output_dir / filename, args.format)
         outputs.append(filename)
         piece_records.append(
             {
@@ -732,6 +740,7 @@ def main(argv: list[str] | None = None) -> int:
         "blender_version": bpy.app.version_string,
         "input": str(args.input.resolve()),
         "input_scale": args.input_scale,
+        "piece_coordinates": "assembly" if args.assembly_space else "print",
         "source_bounds_mm": {
             "min": [round(value, 4) for value in source_low],
             "max": [round(value, 4) for value in source_high],

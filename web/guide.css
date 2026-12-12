@@ -1,0 +1,366 @@
+dialog.ff-guide {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  z-index: 9999;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink, #f8f8fc);
+  background: var(--panel, #14141b);
+  overflow: hidden;
+}
+dialog.ff-guide[open] {
+  display: flex;
+  flex-direction: column;
+}
+.ff-guide .ffg-top,
+.ff-guide .ffg-order {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ff-guide .ffg-top {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line, #33343e);
+}
+.ff-guide .ffg-top > svg {
+  color: var(--accent);
+}
+.ff-guide .ffg-top strong {
+  font-size: 17px;
+}
+.ff-guide .ffg-top small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ff-guide .ffg-top [data-do="csv"] {
+  margin-left: auto;
+}
+.ff-guide button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  background: var(--card, #1c1c27);
+  color: var(--ink, #ebebff);
+  border: 1px solid var(--line, #32323e);
+  border-radius: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.ff-guide button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.ff-guide button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+.ff-guide button[data-do="print"] {
+  background: var(--accent, #b9a4ff);
+  color: #171022;
+}
+.ff-guide button[data-do="close"] {
+  padding: 9px;
+}
+.ff-guide button[data-do="add"] {
+  width: 100%;
+  margin-top: 10px;
+}
+.ff-guide .ffg-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(310px, 31%, 420px) minmax(0, 1fr);
+}
+.ff-guide .ffg-edit,
+.ff-guide .ffg-preview {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ff-guide .ffg-edit {
+  padding: 20px;
+  border-right: 1px solid var(--line);
+}
+.ff-guide .ffg-edit label {
+  font-size: 13px;
+  font-weight: 500;
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.ff-guide .ffg-edit p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 12px 0;
+  line-height: 1.65;
+}
+.ff-guide .ffg-edit .ffg-notice {
+  color: var(--accent);
+}
+.ff-guide .ffg-section {
+  margin-bottom: 10px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.ff-guide .ffg-order {
+  gap: 4px;
+}
+.ff-guide .ffg-order b {
+  margin-right: auto;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+.ff-guide .ffg-order button {
+  padding: 4px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+}
+.ff-guide .ffg-order button:hover {
+  color: var(--ink);
+}
+.ff-guide .ffg-order button[data-do="up"] svg,
+.ff-guide .ffg-order button[data-do="down"] svg {
+  transform: rotate(90deg);
+}
+.ff-guide [data-row] {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.ff-guide :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  padding: 9px 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  background: var(--card, #20202a);
+  border: 1px solid var(--line, #32323e);
+  border-radius: 9px;
+  color: var(--ink, #f3f3fc);
+}
+.ff-guide textarea {
+  resize: vertical;
+}
+.ff-guide .ffg-preview {
+  background: #272732;
+  background-image: radial-gradient(#ffffff0d 0.8px, transparent 0.8px);
+  background-size: 16px 16px;
+  padding: 28px;
+}
+.ff-guide .ffg-page {
+  container-type: inline-size;
+  width: min(100%, 680px);
+  margin: 0 auto 28px;
+  background: #fff;
+  border-radius: 5px;
+  box-shadow: 0 14px 32px #0003;
+}
+.ff-guide .ffg-paper {
+  box-sizing: border-box;
+  padding: 7cqw;
+  min-height: 140cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3.4cqw;
+  font:
+    2.4cqw/1.65 "Microsoft YaHei",
+    "PingFang SC",
+    system-ui,
+    sans-serif;
+  color: #2b2845;
+  color-scheme: light;
+  overflow-wrap: anywhere;
+}
+.ff-guide .ffg-paper:has(img) {
+  height: 140cqw;
+}
+.ff-guide .ffg-paper > :not(img) {
+  flex-shrink: 0;
+}
+.ff-guide .ffg-folio {
+  font-weight: 700;
+  color: #6444bb;
+  font-size: 1.9cqw;
+  letter-spacing: 0.16em;
+  border-top: 0.55cqw solid #7045dd;
+  padding-top: 3cqw;
+}
+.ff-guide .ffg-paper h1,
+.ff-guide .ffg-paper h2,
+.ff-guide .ffg-paper p {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  letter-spacing: normal;
+}
+.ff-guide .ffg-paper h1 {
+  font-size: 6cqw;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+.ff-guide .ffg-paper h1.ffg-compact {
+  font-size: 4.4cqw;
+}
+.ff-guide .ffg-paper h2 {
+  font-size: 4.1cqw;
+  line-height: 1.3;
+}
+.ff-guide .ffg-paper p {
+  font-size: 2.35cqw;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+.ff-guide .ffg-paper p.ffg-sub {
+  font-size: 2cqw;
+  color: #514c68;
+}
+.ff-guide .ffg-keyline {
+  color: #5137a1;
+  border-left: 0.5cqw solid #8962e7;
+  font-size: 2.2cqw;
+  line-height: 1.5;
+  padding: 0.5cqw 0 0.5cqw 2cqw;
+  font-weight: 600;
+}
+.ff-guide .ffg-paper img {
+  display: block;
+  width: 100%;
+  min-height: 16cqw;
+  flex: 1 1 0;
+  object-fit: contain;
+  background: #f5f5f8;
+  border-radius: 1.3cqw;
+}
+.ff-guide .ffg-paper table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.ff-guide .ffg-paper :is(td, th) {
+  font: inherit;
+  font-size: 2cqw;
+  padding: 1.4cqw 0.9cqw;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #dddbe7;
+  white-space: normal;
+}
+.ff-guide .ffg-paper th {
+  font-weight: 650;
+  color: #543baf;
+  border-bottom: 0.3cqw solid #7456ca;
+}
+.ff-guide .ffg-paper tr {
+  break-inside: avoid;
+}
+.ff-guide .ffg-paper th:nth-child(2) {
+  width: 36%;
+}
+.ff-guide .ffg-paper th:nth-child(5) {
+  width: 17%;
+}
+.ff-guide .ffg-paper th:last-child {
+  width: 10%;
+}
+.ff-guide .ffg-base {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 2.2cqw;
+  border-top: 0.24cqw solid #cbc9d9;
+  color: #686182;
+  font-size: 1.8cqw;
+}
+@media screen and (max-width: 720px) {
+  .ff-guide .ffg-top {
+    gap: 6px;
+    padding: 10px;
+  }
+  .ff-guide .ffg-top small,
+  .ff-guide .ffg-top > svg {
+    display: none;
+  }
+  .ff-guide .ffg-top strong {
+    font-size: 14px;
+  }
+  .ff-guide .ffg-top button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .ff-guide .ffg-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 38dvh;
+  }
+  .ff-guide .ffg-edit,
+  .ff-guide .ffg-preview {
+    padding: 12px;
+  }
+}
+@page ffmanual {
+  size: A4 portrait;
+  margin: 0;
+}
+@media print {
+  html:has(dialog.ff-guide[open]),
+  body:has(> dialog.ff-guide[open]) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    page: ffmanual;
+  }
+  body:has(> dialog.ff-guide[open]) > :not(dialog.ff-guide) {
+    display: none !important;
+  }
+  dialog.ff-guide[open],
+  .ff-guide .ffg-body,
+  .ff-guide .ffg-preview {
+    display: block;
+    position: static;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: #fff;
+    box-shadow: none;
+    transform: none;
+    print-color-adjust: exact;
+  }
+  .ff-guide .ffg-top,
+  .ff-guide .ffg-edit {
+    display: none;
+  }
+  .ff-guide .ffg-page {
+    margin: 0;
+    width: 100%;
+    border-radius: 0;
+    box-shadow: none;
+    break-before: page;
+  }
+  .ff-guide .ffg-page:first-child {
+    break-before: auto;
+  }
+  .ff-guide .ffg-paper {
+    min-height: 140cqw;
+  }
+}

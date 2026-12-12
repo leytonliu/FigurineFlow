@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from studio import task
 from studio.inspectors import inspect, digest
 from studio.slicer import reslice
 from studio.workflow import IDS, Workspace
@@ -25,12 +26,16 @@ def main():
     new.add_argument("--height", type=float, required=True)
     new.add_argument("--start", choices=IDS, default="source")
     new.add_argument("--brief", default="")
-    for cmd in ("status", "prompt", "history", "verify", "add"):
+    for cmd in ("status", "prompt", "history", "verify", "add", "progress"):
         sub = actions.add_parser(cmd)
         sub.add_argument("project")
-        if cmd == "add":
+        if cmd in ("add", "progress"):
             sub.add_argument("--rev", type=int, required=True)
+        if cmd == "add":
             sub.add_argument("files", type=Path, nargs="+")
+        if cmd == "progress":
+            sub.add_argument("--percent", type=int)
+            sub.add_argument("--message")
     actions.add_parser("inspect").add_argument("file", type=Path)
     slicer = actions.add_parser("slice")
     slicer.add_argument("project_file", type=Path)
@@ -52,6 +57,12 @@ def main():
         return ws.demo()
     elif args.action == "list":
         return ws.list()
+    elif args.action == "progress":
+        if args.percent is None and args.message is None:
+            return task.check(ws, args.project, args.rev) or {"rev": args.rev, "status": "idle"}
+        if args.percent is None or args.message is None:
+            ap.error("--percent and --message must be provided together")
+        return task.report(ws, args.project, args.rev, args.percent, args.message)
     else:
         p = ws.read(args.project)
         if args.action == "history":
@@ -63,11 +74,12 @@ def main():
             ws.verify(p)
             return {"id": p["id"], "verified_revision": p["rev"]}
         if args.action == "add":
+            task.check(ws, args.project, args.rev)
             if args.rev != p["rev"]:
                 raise ValueError("版本已变更，请重新核对当前项目")
             for file in args.files:
                 with file.open("rb") as stream:
-                    p = ws.attach(p, file.name, stream, file.stat().st_size)
+                    p = ws.attach(p, file.name, stream, file.stat().st_size, agent=True)
         return {**p, "folder": str(ws.path / p["id"])}
 
 

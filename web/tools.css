@@ -1,0 +1,159 @@
+.local-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.local-tools strong,
+.local-tools button,
+.local-tools .lt-reading,
+.local-tools .lt-range,
+.local-tools .lt-value {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.local-tools strong {
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 2px;
+}
+.local-tools strong svg,
+.local-tools output {
+  color: var(--accent);
+}
+.local-tools small,
+.local-tools label,
+.local-tools summary,
+.local-tools .lt-reading {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  min-width: 0;
+}
+.local-tools small {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.local-tools details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.local-tools details label {
+  display: block;
+  margin-top: 8px;
+}
+.local-tools summary {
+  cursor: pointer;
+}
+.local-tools small:empty {
+  display: none;
+}
+.local-tools .lt-negative,
+.local-tools [role="alert"] {
+  color: #e06d50;
+}
+.local-tools input:not([type="range"]),
+.local-tools select {
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 6px 8px;
+  height: 34px;
+  line-height: 1.35;
+  font-size: 13px;
+  background: var(--panel);
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.local-tools > select {
+  margin: 0;
+}
+.local-tools button {
+  justify-content: center;
+  margin: 0;
+  padding: 7px 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.local-tools button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.local-tools .lt-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.local-tools .lt-axis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+.local-tools .lt-axis button {
+  padding: 3px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.local-tools .lt-axis button:hover,
+.local-tools .lt-axis [aria-pressed="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.local-tools .lt-axis [aria-pressed="true"] {
+  font-weight: 700;
+}
+.local-tools .lt-value {
+  white-space: nowrap;
+}
+.local-tools .lt-value input[type="number"] {
+  text-align: right;
+  margin: 0;
+}
+.local-tools .lt-reading,
+.local-tools .lt-range {
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+.local-tools .lt-reading {
+  font-size: 12px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border-radius: 8px;
+}
+.local-tools output {
+  font-size: 15px;
+  font-weight: 650;
+}
+.local-tools .lt-range button {
+  padding: 0 3px;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+}
+.local-tools input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+  border: 0;
+}

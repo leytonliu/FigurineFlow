@@ -30,7 +30,7 @@ def read_plate(run, number):
     }
 
 
-def reslice(executable, source, out):
+def reslice(executable, source, out, *, runner=None):
     source, out = Path(source).resolve(), Path(out).resolve()
     original = digest(source)
     plates = inventory(source).get("plates")
@@ -69,7 +69,9 @@ def reslice(executable, source, out):
                     str(source),
                 ]
                 with (run / "studio.log").open("wb") as log:
-                    result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
+                    result = (runner or subprocess.run)(
+                        command, stdout=log, stderr=subprocess.STDOUT
+                    )
                 if result.returncode == 0:
                     break
                 if attempt or result.returncode not in (3221225477, -1073741819):

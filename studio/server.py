@@ -2,15 +2,18 @@
 
 import json
 import mimetypes
+import re
 import shutil
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
 from .workflow import MAX_SIZE, ROOT, STAGES, needs
+from . import jobs, task, plates
 
 WEB = ROOT / "web"
 CASE = ROOT / "examples/mario"
+BUD = ROOT / "examples/bud"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -52,8 +55,11 @@ class Handler(BaseHTTPRequestHandler):
             dict(
                 project=p,
                 needs=needs(p),
+                before=self.ws.references(p),
                 prompt=self.ws.prompt(p),
                 history=self.ws.history(p["id"]),
+                job=jobs.get_job(self.ws, p["id"]),
+                agent=task.progress(self.ws, p["id"]),
             )
         )
 
@@ -64,26 +70,62 @@ class Handler(BaseHTTPRequestHandler):
         fields = route.strip("/").split("/")
         try:
             if route == "/api":
-                return self.encode(dict(projects=self.ws.list(), stages=STAGES))
+                return self.encode(
+                    dict(
+                        projects=self.ws.list(),
+                        stages=STAGES,
+                        tools=jobs.capabilities(),
+                        location=str(self.ws.path),
+                    )
+                )
+            if fields[0] == "activity" and len(fields) == 2:
+                p = self.ws.read(fields[1])
+                return self.encode(
+                    dict(
+                        rev=p["rev"],
+                        job=jobs.get_job(self.ws, p["id"]),
+                        agent=task.progress(self.ws, p["id"]),
+                    )
+                )
             if fields[0] == "project" and len(fields) in (2, 3):
                 return self.show(
                     self.ws.read(fields[1], int(fields[2]) if len(fields) == 3 else None)
                 )
-            if fields[0] == "files" and len(fields) == 4:
-                _, pid, rev, key = fields
+            if fields[0] in ("files", "plates", "bom", "thumb") and len(fields) in (4, 5):
+                mode, pid, rev, key = fields[:4]
                 p = self.ws.read(pid, int(rev))
-                if any(f["key"] == key for step in p["steps"] for f in step["files"]):
-                    return self.file(self.ws.path / pid / key)
+                if any(f["key"] == key for step in p["steps"] for f in step["files"]) or any(
+                    f["key"] == key for f in self.ws.references(p)
+                ):
+                    path = self.ws.path / pid / key
+                    if mode == "files":
+                        return self.file(path)
+                    if path.suffix != ".3mf":
+                        raise ValueError("请先选择 3MF 工程")
+                    if mode == "plates":
+                        return self.encode(plates.read_plates(path))
+                    if mode == "bom":
+                        data = plates.make_bom(path)
+                        self.reply(200, "text/csv; charset=utf-8", len(data))
+                        return self.wfile.write(data)
+                    if len(fields) == 5:
+                        data = plates.read_thumbnail(path, int(fields[4]))
+                        self.reply(200, "image/png", len(data))
+                        return self.wfile.write(data)
+            if re.fullmatch(r"/spin/[0-9]{2}\.webp", route):
+                return self.file(CASE / "spin" / fields[1])
+            if re.fullmatch(r"/bud/[0-9]{2}-[a-z]+\.stl", route):
+                return self.file(BUD / fields[1])
             if (
                 fields[0] == "case"
                 and len(fields) == 2
                 and fields[1] in {p.name for p in CASE.iterdir()}
             ):
                 return self.file(CASE / fields[1])
-            if route in ("/", "/app.js", "/view.js", "/style.css"):
+            if route == "/" or re.fullmatch(r"/[a-z0-9-]+\.(?:js|css|svg|webp|woff2)", route):
                 return self.file(WEB / (route[1:] or "index.html"))
             return self.send_error(404)
-        except (ValueError, OSError) as e:
+        except (ValueError, OSError, KeyError, TypeError) as e:
             self.encode({"error": str(e)}, 400)
 
     def do_POST(self):
@@ -116,6 +158,16 @@ class Handler(BaseHTTPRequestHandler):
             if action == "demo":
                 return self.show(self.ws.demo())
             p = self.ws.read(args.pop("project"), int(args.pop("rev")))
+            if action == "cancel-job":
+                return self.encode(jobs.cancel_job(self.ws, p["id"], args["job_id"]))
+            if action == "cancel-task":
+                return self.encode(task.cancel(self.ws, p["id"], p["rev"]))
+            if (jobs.get_job(self.ws, p["id"]) or {}).get("status") == "running":
+                raise ValueError("本地任务运行中，请稍候或停止任务")
+            if action == "run":
+                if p.get("archived"):
+                    raise ValueError("请先恢复项目")
+                return self.encode(jobs.start_job(self.ws, p, args.pop("kind"), **args))
             return self.show(self.ws.update(p, action, **args))
         except (KeyError, ValueError, TypeError, AttributeError, OSError) as e:
             self.encode({"error": str(e)}, 400)

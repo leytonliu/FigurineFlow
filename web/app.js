@@ -1,427 +1,289 @@
-import { viewer } from "./view.js";
-
-const $ = (id) => document.getElementById(id);
-const esc = (s) =>
-  String(s)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-const popup = $("popup");
-let projects,
-  stages,
-  story,
-  report,
-  bill,
-  state,
-  index = 0,
-  timer,
-  paused = false;
-let remaining, selected, revisions;
-function toast(message) {
-  clearTimeout(timer);
-  $("toast").hidden = false;
-  $("toast").textContent = message;
-  timer = setTimeout(() => ($("toast").hidden = true), 4400);
-}
-window.onunhandledrejection = (e) => toast(e.reason.message);
-async function request(url, options) {
-  const res = await fetch(url, options);
-  const data = await res.json();
-  if (!res.ok) throw Error(data.error || "读取失败");
-  return data;
-}
-async function catalog() {
-  ({ projects, stages } = await request("/api"));
-  $("projects").innerHTML =
-    '<option value="mario">马里奥 · 案例回放</option>' +
-    projects.map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join("") +
-    '<option value="bud">＋ 小灯菇试件</option>';
-  $("projects").value = state?.id || "mario";
-}
-function show(data, focus) {
-  state = data?.project;
-  remaining = data?.needs;
-  selected = data?.prompt;
-  revisions = data?.history;
-  index = focus ?? (state ? Math.min(7, state.index) : 0);
-  $("projects").value = state?.id || "mario";
-  localStorage.setItem("flow.project", state?.id || "mario");
-  render();
-}
-async function post(action, params = {}) {
-  const data = await request("/action", {
-    method: "POST",
-    headers: { "X-FigurineFlow": "1", "Content-Type": "application/json" },
-    body: JSON.stringify({ action, project: state?.id, rev: state?.rev, ...params }),
+import {
+  $,
+  esc,
+  icon,
+  btn,
+  api,
+  post,
+  action,
+  toast,
+  modal,
+  field,
+  date,
+  fileURL,
+  allowed,
+  dropArea,
+} from "./ui.js";
+import { reset, turntable, renderModel, renderLibraryPreview } from "./stage.js";
+import { materialise } from "./parts.js";
+import { editor } from "./editor.js";
+import { plates } from "./plates.js";
+import { example } from "./example.js";
+let store,
+  selected,
+  archived = false,
+  leave = () => {},
+  generation = 0;
+const ctx = {
+  head,
+  home,
+  create,
+  upload,
+  edit,
+  settings,
+  agent: () => localStorage.agent || "Codex",
+};
+const labels = ["参考", "造型", "拆件", "试配", "摆盘", "复切", "实打", "发布"];
+const theme = () => (document.documentElement.dataset.theme = localStorage.theme || "dark");
+theme();
+window.addEventListener("unhandledrejection", (e) => toast(e.reason?.message || "请检查本机服务"));
+function head(i = -1, go, start = 0, last = 7) {
+  leave();
+  leave = () => {};
+  generation++;
+  $("box")?.dispose?.();
+  document.title = "FigurineFlow · " + (labels[i] || "项目库");
+  $("header").className = go ? "inside" : "";
+  $("header").innerHTML =
+    `<button class="brand" id="home" aria-label="项目库"><img width="34" src="/mark.svg" alt=""><span>Figurine<b>Flow</b></span></button>
+ ${go ? `<nav>${labels.map((s, n) => `<button data-i="${n}" class="${n === i ? "active" : n < last && n >= start ? "past" : ""}" title="${store.stages[n].title}" ${n < start || n > last ? "disabled" : ""}><b>${n < last && n >= start ? icon("check", 13) : n + 1}</b>${s}</button>`).join("")}</nav>` : `<div class="workspace-label">${icon("home", 16)} 项目库</div>`}
+ <div class="push flex">${btn("agent", "spark", ctx.agent(), "subtle agent")}${btn("theme", localStorage.theme === "light" ? "moon" : "sun", "切换明暗")}${btn("settings", "settings", "工作台设置")}</div>`;
+  $("home").onclick = () => home();
+  $("settings").onclick = $("agent").onclick = settings;
+  $("theme").onclick = (e) => {
+    localStorage.theme = theme() === "light" ? "dark" : "light";
+    theme();
+    e.currentTarget.innerHTML = icon(theme() === "light" ? "moon" : "sun");
+  };
+  document.querySelectorAll("nav button").forEach((b) => {
+    b.onclick = () => go(+b.dataset.i);
+    if (+b.dataset.i === i)
+      b.parentNode.scrollLeft =
+        b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + 40;
   });
-  await catalog();
-  show(data);
-  $("new").close();
-  popup.close();
+  window.scrollTo(0, 0);
 }
-function dialog(content, large = false) {
-  popup.className = large ? "large" : "";
-  popup.innerHTML = content;
-  popup.showModal();
-}
-function image(src, caption) {
-  const box = $("media");
-  box.innerHTML = `<img alt="${esc(caption)}" src="${src}">`;
-  box.firstChild.onclick = () => {
-    dialog(`<img alt="${esc(caption)}" src="${src}">`, true);
-    popup.querySelector("img").onclick = () => popup.close();
-  };
-}
-function resetBox() {
-  const box = $("media");
-  box.dispose?.();
-  box.dispose = null;
-  box.className = "";
-  box.replaceChildren();
-}
-function tabs(items, select) {
-  $("tabs").innerHTML = items.map((item) => `<button>${esc(item)}</button>`).join("");
-  const buttons = Array.from($("tabs").children);
-  buttons.forEach(
-    (btn, i) =>
-      (btn.onclick = () => {
-        buttons.forEach((b) => b.classList.toggle("chosen", btn === b));
-        resetBox();
-        select(i);
-      }),
+function settings() {
+  const d = modal(
+    "工作台设置",
+    `<label>任务交给<select id="who"><option>Codex</option><option>Claude Code</option><option>其他本地代理</option></select></label>
+ <p>复制当前步骤的制作任务，粘贴给在此仓库打开的代理。工作台会跟踪提交进度和生成的文件。</p>
+ <h3>本机工具</h3>${[
+   ["blender", "Blender · 平面拆件"],
+   ["studio", "Bambu Studio · 逐盘复切"],
+   ["resize", "STL · 等比定尺"],
+ ]
+   .map(
+     ([k, t]) =>
+       `<div class="tool-row">${t}<span class="push ${store.tools[k] ? "ok" : ""}">${store.tools[k] ? "已就绪" : "未找到"}</span></div>`,
+   )
+   .join("")}
+ <p>工具未找到时，按仓库说明指定可执行文件，重启服务即可。</p><h3>项目保存在本机</h3><code>${esc(store.location)}</code><footer><a target="_blank" rel="noopener" href="https://github.com/leytonliu/FigurineFlow">GitHub ${icon("external", 14)}</a>${btn("done", "check", "完成", "primary")}</footer>`,
   );
-  buttons[0]?.click();
-}
-function plateTable() {
-  $("media").className = "table";
-  $("media").innerHTML =
-    `<table><thead><tr><th>料盘</th><th>零件</th><th>复切</th></tr></thead><tbody>${bill.plates
-      .map((plate) => {
-        const row = report.plates.find((r) => r.id === plate.number);
-        const parts = plate.objects.flatMap((o) => o.parts);
-        return `<tr><td><i class="dot" style="background:${bill.colours[plate.objects[0].slot - 1]}"></i>${esc(plate.name)}</td><td>${esc(parts.join("、"))}</td><td>${row.warnings ? "悬空提醒" : "已出刀路"}</td></tr>`;
-      })
-      .join("")}</tbody></table>`;
-}
-function renderCase() {
-  const s = story[index];
-  $("caption").innerHTML = "<strong>实战回放</strong>马里奥　/　180 mm　/　Bambu A1";
-  document.querySelector("h1").textContent = s.title;
-  tabs(
-    s.media.map((m) => m[1]),
-    (i) => {
-      const [name, label] = s.media[i];
-      if (name === "plates") return plateTable();
-      $("media").className = name;
-      image("/case/" + name + ".webp", label);
-    },
-  );
-  $("details").innerHTML = `<p class="metric">${s.phase}</p><h2>${stages[index].title}</h2>
-    ${s.facts.map((t) => "<p>" + esc(t) + "</p>").join("")}<p class="takeaway">${esc(s.lesson)}</p>
-    <footer><button id="back" ${index === 0 ? "disabled" : ""}>上一步</button>
-    <button class="primary" id="next">${index < 7 ? "下一步　→" : "新建我的项目"}</button></footer>
-    <details><summary>本步验收与案例资料</summary><p>${stages[index].checks.join("。")}。</p>
-    <a href="/case/plates.json" target="_blank">最终清单</a>　<a href="/case/slices.json" target="_blank">复切记录</a></details>`;
-  $("back").onclick = () => {
-    index--;
-    render();
-  };
-  $("next").onclick = () => {
-    if (index === 7) $("create").click();
-    else {
-      index++;
-      render();
+  $("who").value = ctx.agent();
+  $("done").onclick = () => {
+    localStorage.agent = $("who").value;
+    $("agent").innerHTML = icon("spark") + esc(ctx.agent());
+    $("agent").setAttribute("aria-label", ctx.agent());
+    $("agent").title = ctx.agent();
+    if ($("task")) {
+      $("task").innerHTML = icon("spark") + "交给 " + esc(ctx.agent());
+      $("task").title = "交给 " + ctx.agent();
+      $("task").setAttribute("aria-label", $("task").title);
     }
+    d.close();
   };
 }
-function fileLink(file) {
-  return "/files/" + state.id + "/" + state.rev + "/" + file.key;
-}
-async function upload(list) {
-  if (!list.length || paused) return;
-  paused = true;
-  const regions = document.querySelectorAll("header,main");
-  regions.forEach((region) => (region.inert = true));
-  try {
-    const note = $("note").value;
-    if (note !== state.steps[index].note) await post("note", { note });
-    const project = state.id;
-    let rev = state.rev;
-    for (const file of list) {
-      toast("正在登记 " + file.name);
-      const data = await request("/upload", {
+async function upload(data, files) {
+  for (const f of files) {
+    const p = data.project;
+    try {
+      data = await api("/upload", {
         method: "POST",
-        body: file,
+        body: f,
         headers: {
           "X-FigurineFlow": "1",
-          "X-Name": encodeURIComponent(file.name),
-          "X-Project": project,
-          "X-Revision": String(rev),
+          "X-Project": p.id,
+          "X-Revision": String(p.rev),
+          "X-Name": encodeURIComponent(f.name),
         },
       });
-      rev = data.project.rev;
-      show(data);
+    } catch (e) {
+      toast(f.name + " · " + e.message);
+      break;
     }
-    toast("文件已登记");
-  } finally {
-    regions.forEach((region) => (region.inert = false));
-    paused = false;
   }
+  return data;
 }
-function compare(images) {
-  const box = $("media");
-  const options = images.map((f, i) => `<option value="${i}">${esc(f.name)}</option>`).join("");
-  box.innerHTML = `<div class="paired"><img alt="右图"><img alt="左图"><i></i></div>
-    <div class="pair-controls">
-    <select aria-label="左图">${options}</select>
-    <input aria-label="对照分界" type="range" min="0" max="100" value="50">
-    <select aria-label="右图">${options}</select></div>`;
-  const [left, right] = box.querySelectorAll("select");
-  const [bottom, top] = box.querySelectorAll("img");
-  const range = box.querySelector("input");
-  right.value = String(images.length - 1);
-  const update = () => {
-    top.src = fileLink(images[left.value]);
-    bottom.src = fileLink(images[right.value]);
+function create(start = 0) {
+  let files = [];
+  const d = modal(
+    "新建项目",
+    `<form id="begin">
+ <label class="drop" id="sources">${icon("upload", 23)}<span id="chosen">点击或拖入参考图、模型或 3MF</span><small>可多选，也可稍后添加</small><input type="file" multiple hidden accept="${allowed}"></label>
+ ${field("title", "项目名称", "", "给手办起个名字")}<div class="columns"><label>从哪一步开始<select name="start">${store.stages.map((s, n) => `<option value="${s.id}" ${+start === n ? "selected" : ""}>${s.title}</option>`).join("")}</select></label>${field("height", "目标高度 (mm)", 180, "", "number")}</div>
+ <label>制作要求<textarea name="brief" rows="3" placeholder="想保留的造型、分色、打印设备与装配方式"></textarea></label>
+ <footer><button class="primary">创建并打开 ${icon("arrow")}</button></footer></form>`,
+  );
+  dropArea($("sources"), (list) => {
+    files = list;
+    if (files.length) {
+      $("chosen").textContent = files.length + " 个文件 · " + files[0].name;
+      $("begin").elements.title.value ||= files[0].name.replace(/\.[^.]+$/, "").slice(0, 100);
+    }
+  });
+  $("begin").onsubmit = async (e) => {
+    e.preventDefault();
+    let b = e.target.querySelector("button");
+    b.disabled = true;
+    try {
+      const data = await post("new", Object.fromEntries(new FormData(e.target)));
+      d.close();
+      edit(await upload(data, files));
+    } finally {
+      b.disabled = false;
+    }
   };
-  range.oninput = () => box.firstChild.style.setProperty("--divide", range.value + "%");
-  left.onchange = right.onchange = update;
-  update();
 }
-function preview(files) {
-  const stls = files.filter((f) => f.stats.triangles);
-  const images = files.filter((f) => /\.(png|webp|jpe?g)$/i.test(f.name));
-  const items = [];
-  if (images.length >= 2) items.push(["滑动对照", () => compare(images)]);
-  if (stls.length && stls.reduce((n, f) => n + f.stats.triangles, 0) <= 800000) {
-    items.push([
-      "三维预览",
-      async () => {
-        try {
-          await viewer(
-            $("media"),
-            stls.map((f) => ({ ...f, url: fileLink(f) })),
-          );
-        } catch (e) {
-          $("media").textContent = e.message;
-        }
-      },
-    ]);
-  }
-  for (const f of files) {
-    if (/\.(png|webp|jpe?g)$/i.test(f.name)) items.push([f.name, () => image(fileLink(f), f.name)]);
-    else if (f.stats.plates || f.stats.gcode !== undefined || f.stats.triangles) {
-      items.push([
-        f.name,
-        () => ($("media").innerHTML = "<pre>" + esc(JSON.stringify(f.stats, null, 2)) + "</pre>"),
-      ]);
-    } else if (/\.(txt|md|json|csv)$/i.test(f.name) && f.size < 1e6) {
-      items.push([
-        f.name,
-        async () => {
-          const pre = document.createElement("pre");
-          $("media").append(pre);
-          pre.textContent = await (await fetch(fileLink(f))).text();
-        },
-      ]);
-    }
-  }
-  tabs(
-    items.map((i) => i[0]),
-    (i) => items[i][1](),
-  );
-  if (!items.length)
-    $("media").innerHTML =
-      `<div class="empty"><h2>${files.length ? "已登记 " + files.length + " 个文件" : "等待本步资料"}</h2><p class="hint">${files.length ? "可从下方下载并在对应软件中查看" : "支持图片、二进制 STL、3MF 盘表和文本预览"}</p></div>`;
+async function edit(data, i = Math.min(data.project.index, 7), latest = data) {
+  const seq = ++generation;
+  await materialise(data.project);
+  if (seq !== generation) return;
+  selected = data.project.id;
+  archived = false;
+  leave = editor(data, i, ctx, latest);
 }
-function renderProject() {
-  const s = stages[index],
-    step = state.steps[index],
-    active = index === state.index;
-  const old = state.rev !== revisions[0].rev;
-  const skipped = index < state.start;
-  const editable = active && !old;
-  $("caption").innerHTML =
-    `<strong>${old ? "历史版本" : state.index === 8 ? "已定版" : "本地项目"}</strong>${esc(state.title)}　/　${state.height} mm　/　r${state.rev}`;
-  document.querySelector("h1").textContent = s.title;
-  const recent = state.steps
-    .slice(0, index)
-    .reverse()
-    .find((r) => r.files.length);
-  const fallback = active && !step.files.length && recent;
-  preview(fallback ? recent.files : step.files);
-  $("files").innerHTML =
-    (fallback ? "<small>显示上一步资料。本步另行登记。</small>" : "") +
-    (fallback ? recent.files : step.files)
-      .map(
-        (
-          f,
-        ) => `<div class="line"><a href="${fileLink(f)}" download="${esc(f.name)}">${esc(f.name)}</a>
-    <small>${f.stats.triangles ? f.stats.triangles + " 面 · " : ""}${Math.ceil(f.size / 1024)} KB</small>
-    ${editable && !fallback ? `<button data-file="${f.key}">移出</button>` : ""}</div>`,
-      )
-      .join("");
-  $("files")
-    .querySelectorAll("button")
-    .forEach((b) => (b.onclick = () => post("remove", { file: b.dataset.file })));
-  const action = skipped
-    ? "非本次范围"
-    : active
-      ? "待验收"
-      : index < state.index
-        ? "已通过"
-        : "未开始";
-  $("details").innerHTML =
-    `<p class="metric">${action}</p><h2>${editable ? "本步验收" : "阶段记录"}</h2><p>${esc(s.brief)}</p>
-    ${state.revision_request && active ? '<p class="takeaway">' + esc(state.revision_request) + "</p>" : ""}
-    ${
-      editable
-        ? `<input type="file" id="upload" multiple hidden><button class="wide" id="add">＋ 登记文件</button>
-    <small>${remaining.length ? "还需 " + remaining.map((g) => g.toUpperCase().split(" ").join(" / ")).join(" 和 ") : "文件类型已齐全"}</small>
-    <button class="wide" id="task">生成代理任务 ↗</button>
-    <hr>${s.checks.map((t) => `<label><input type="checkbox">${esc(t)}</label>`).join("")}
-    <textarea id="note" class="wide" placeholder="记录本轮结论、修改意见或风险">${esc(step.note)}</textarea>
-    <footer><button id="save">保存</button><button class="primary" id="approve" ${remaining.length ? "disabled" : ""}>${index === 7 ? "确认定版" : "通过并继续"}</button></footer>`
-        : `<p>${esc(step.note)}</p>${(step.checks || []).map((t) => "<p>✓ " + esc(t) + "</p>").join("")}`
-    }
-    ${
-      old
-        ? '<button id="latest" class="wide">返回最新版</button><button class="wide" id="restore">恢复此版本</button>'
-        : !skipped && index <= state.index
-          ? '<button id="redo" class="wide">从这一步返工</button>'
-          : ""
-    }`;
-  if (editable) {
-    $("add").onclick = () => $("upload").click();
-    $("upload").onchange = (e) => upload([...e.target.files]);
-    $("task").onclick = async () => {
-      if ($("note").value !== step.note) await post("note", { note: $("note").value });
-      dialog(
-        `<h2>交给 Codex 或 Claude Code</h2><pre>${esc(selected)}</pre><footer><button data-close>关闭</button><button class="primary" id="copy">复制任务</button></footer>`,
-      );
-      $("copy").onclick = async () => {
-        await navigator.clipboard.writeText(selected);
-        popup.close();
-        toast("任务已复制");
-      };
-    };
-    $("save").onclick = () => post("note", { note: $("note").value });
-    $("approve").onclick = () =>
-      post("approve", {
-        checks: s.checks.filter(
-          (_, i) => $("details").querySelectorAll("input[type=checkbox]")[i].checked,
-        ),
-        note: $("note").value,
-      });
+const featured = [
+  {
+    id: "mario",
+    title: "马里奥",
+    height: 180,
+    desc: "A1 实打 · 全流程回放",
+    info: "31 件　 /　9 盘　 /　A1",
+  },
+  {
+    id: "bud",
+    title: "小灯菇",
+    height: 64,
+    desc: "可编辑 · STL 分解",
+    info: "4 件　 /　3 色　 /　STL",
+  },
+];
+async function home(id = selected) {
+  store = await api("/api");
+  Object.assign(ctx, store);
+  head();
+  $("main").className = "studio library";
+  $("main").innerHTML =
+    `<section id="screen"><div id="box" class="surface"></div><div id="caption"></div></section>
+ <aside class="sidebar"><div class="inset"><div class="flex"><h2>${archived ? "已归档" : "我的项目"}</h2><small class="count">${store.projects.filter((p) => p.archived === archived).length}</small>${btn("arch", archived ? "home" : "archive", archived ? "返回项目库" : "归档项目", "square push")}</div>
+ ${archived ? "" : btn("create", "plus", "新建项目", "primary wide")}
+ <label class="search">${icon("search", 17)}<input id="find" placeholder="搜索项目" aria-label="搜索项目"></label></div>
+ <div id="list" class="scroll"></div><div id="bottom"></div></aside>`;
+  if ($("create")) $("create").onclick = () => create();
+  $("arch").onclick = () => {
+    archived = !archived;
+    home();
+  };
+  const items = [
+    ...store.projects.filter((p) => p.archived === archived),
+    ...(archived ? [] : featured),
+  ];
+  function list() {
+    const q = $("find").value.toLowerCase().trim();
+    const rows = items.filter((x) => x.title.toLowerCase().includes(q));
+    const row = (x) =>
+      `<button class="tile" data-id="${x.id}"><span class="mini ${x.id === "mario" ? "red" : x.demo || x.id === "bud" ? "amber" : ""}">${x.cover ? `<img src="${fileURL(x, { key: x.cover })}" alt="">` : x.id === "mario" ? '<img src="/spin/34.webp" alt="">' : x.demo || x.id === "bud" ? '<img src="/bud.svg" alt="">' : icon("cube", 30)}</span><div><strong>${esc(x.title)}</strong><small>${esc(x.desc || (labels[x.index] || "已完成") + " · " + date(x.updated))}</small></div>${icon("next", 16)}</button>`;
+    $("list").innerHTML =
+      (rows
+        .filter((x) => !x.desc)
+        .map(row)
+        .join("") ||
+        (!q && !archived
+          ? `<div class="welcome">${icon("folder", 27)}<span>新建手办，或从下方示例开始</span></div>`
+          : "")) +
+      (rows.some((x) => x.desc)
+        ? `<h3>示例项目</h3>${rows
+            .filter((x) => x.desc)
+            .map(row)
+            .join("")}`
+        : "") +
+      (rows.length ? "" : "<p>没有找到项目</p>");
+    $("list")
+      .querySelectorAll("button")
+      .forEach((b) => (b.onclick = () => select(items.find((x) => x.id === b.dataset.id))));
+    select(rows.find((x) => x.id === id) || rows[0]);
   }
-  if ($("redo"))
-    $("redo").onclick = () => {
-      dialog(
-        "<h2>从「" +
-          s.title +
-          '」返工</h2><p>本步和后续结果将移入版本记录，可以恢复。</p><textarea class="wide" id="reason" placeholder="要改哪里？哪些地方需要保留？"></textarea><footer><button data-close>取消</button><button id="confirm" class="primary">开始返工</button></footer>',
-      );
-      $("confirm").onclick = () => post("redo", { stage: s.id, note: $("reason").value });
-    };
-  if (old) {
-    $("latest").onclick = async () => show(await request("/project/" + state.id));
-    $("restore").onclick = async () => {
-      const version = state.rev;
-      const id = state.id;
-      const latest = revisions[0].rev;
-      const data = await request("/action", {
-        method: "POST",
-        headers: { "X-FigurineFlow": "1" },
-        body: JSON.stringify({ action: "restore", project: id, rev: latest, version }),
-      });
-      show(data);
-    };
-  }
-}
-function render() {
-  resetBox();
-  $("history").hidden = !state;
-  $("files").replaceChildren();
-  const nav = document.querySelector("nav");
-  nav.innerHTML = stages
-    .map((s, i) => {
-      const done = state && i >= state.start && i < state.index;
-      return `<button class="${i === index ? "active" : done ? "done" : ""}"><b>${done ? "✓" : i + 1}</b>${s.title}</button>`;
-    })
-    .join("");
-  Array.from(nav.children).forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        index = i;
-        render();
-      }),
-  );
-  nav.children[index].scrollIntoView({ block: "nearest", inline: "nearest" });
-  if (state) renderProject();
-  else renderCase();
-}
-$("history").onclick = () => {
-  dialog(
-    "<h2>版本记录</h2>" +
-      revisions
-        .map((r) => `<button class="wide" data-rev="${r.rev}">r${r.rev}　${esc(r.event)}</button>`)
-        .join("") +
-      '<button class="wide" data-close>关闭</button>',
-  );
-  popup.querySelectorAll("[data-rev]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const data = await request("/project/" + state.id + "/" + b.dataset.rev);
-        popup.close();
-        show(data);
-      }),
-  );
-};
-document.addEventListener("click", (e) => {
-  if (e.target.matches("[data-close]")) e.target.closest("dialog").close();
-});
-$("new").querySelector("form").onsubmit = (e) => {
-  e.preventDefault();
-  post("new", Object.fromEntries(new FormData(e.target)));
-};
-$("create").onclick = () => $("new").showModal();
-$("demo").onclick = async () => {
-  const demo = projects.find((p) => p.title === "小灯菇");
-  if (demo) show(await request("/project/" + demo.id));
-  else await post("demo");
-};
-$("projects").onchange = async (e) => {
-  const id = e.target.value;
-  if (id === "bud") return $("demo").click();
-  show(id === "mario" ? null : await request("/project/" + id));
-};
-[story, bill, report] = await Promise.all(
-  ["story", "plates", "slices"].map((key) => request("/case/" + key + ".json")),
-);
-await catalog();
-document.querySelector("[name=start]").innerHTML = stages
-  .map((s) => `<option value="${s.id}">${s.title}</option>`)
-  .join("");
-const prev = localStorage.getItem("flow.project");
-show(projects.some((p) => p.id === prev) ? await request("/project/" + prev) : null);
-setInterval(async () => {
-  if (!state || paused || document.querySelector("dialog[open]") || document.hidden) return;
-  const id = state.id,
-    rev = state.rev;
-  const data = await request("/project/" + id);
-  if (
-    !paused &&
-    state?.id === id &&
-    state.rev === rev &&
-    data.project.rev > rev &&
-    rev === revisions[0].rev
-  ) {
-    if ($("note") && $("note").value !== state.steps[index].note) {
-      toast("有新文件，先复制当前备注再刷新");
+  async function select(x) {
+    const seq = ++generation;
+    id = selected = x?.id;
+    document
+      .querySelectorAll(".tile")
+      .forEach((b) => b.classList.toggle("chosen", b.dataset.id === id));
+    const box = $("box");
+    reset(box);
+    $("bottom").innerHTML = $("caption").innerHTML = "";
+    if (!x) {
+      box.innerHTML = `<div class="empty">${icon("folder", 46)}暂无预览</div>`;
       return;
     }
-    show(data);
-    toast("项目已更新");
+    const mario = id === "mario",
+      bud = id === "bud";
+    if (mario) turntable(box);
+    else if (bud)
+      renderModel(
+        box,
+        null,
+        ["01-cream", "02-orange", "03-ink", "04-ink"].map((key) => ({
+          key,
+          name: key + ".stl",
+          url: "/bud/" + key + ".stl",
+        })),
+      );
+    else {
+      const { project: p } = await api("/project/" + x.id);
+      await materialise(p);
+      if (seq !== generation) return;
+      const f = p.steps
+        .flatMap((s) => s.files)
+        .filter((f) => f.name.endsWith(".3mf"))
+        .at(-1);
+      if (f && p.index >= 4) plates(box, p, f).catch((e) => toast(e.message));
+      else renderLibraryPreview(box, p);
+    }
+    if (mario)
+      $("caption").innerHTML =
+        `<div class="eyebrow"><i></i> 360°　装配预览</div><h1>马里奥</h1><span>180 mm　 /　${x.info}</span>`;
+    $("bottom").innerHTML =
+      `<div class="flex"><strong>${esc(x.title)}</strong><small class="push">${esc(x.height)} mm</small></div>
+ ${x.desc ? `<p>${mario ? "拖动旋转，逐步查看从参考图到实打的过程。" : "打开后创建独立副本，可拆解、试配和返工。"}</p>` : `<div class="flex actions">${btn("rename", "edit", "改名", "subtle")}${btn("duplicate", "copy", "复制", "subtle")}${btn("archive", archived ? "home" : "archive", archived ? "恢复" : "归档", "subtle")}</div>`}
+ ${!archived ? `<button class="secondary wide" id="open">${mario ? "查看制作过程" : bud ? "打开示例副本" : "继续制作"} ${icon("arrow")}</button>` : ""}`;
+    if (!archived)
+      $("open").onclick = async () =>
+        mario ? example(ctx) : edit(bud ? await post("demo") : await api("/project/" + x.id));
+    if (!x.desc) {
+      $("archive").onclick = async () => {
+        await action(x, "archive", { archived: !archived });
+        home();
+      };
+      for (const op of ["rename", "duplicate"]) {
+        $(op).onclick = () => {
+          const d = modal(
+            op === "rename" ? "重命名" : "复制项目",
+            `<form id="name">${field("title", "项目名称", x.title + (op === "rename" ? "" : " 副本"))}<footer><button class="primary">确认</button></footer></form>`,
+          );
+          $("name").onsubmit = async (e) => {
+            e.preventDefault();
+            const result = await action(x, op, { title: e.target.elements.title.value });
+            d.close();
+            if (op === "duplicate") archived = false;
+            home(result.project.id);
+          };
+        };
+      }
+    }
   }
-}, 5500);
+  $("find").oninput = list;
+  list();
+}
+home();
