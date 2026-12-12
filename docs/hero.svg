@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="396" viewBox="0 0 1280 396" role="img" aria-labelledby="title desc">
+  <title id="title">FigurineFlow</title>
+  <desc id="desc">From model to print. An exploded view of the cap, body and two eyes of the four-part Bud figure.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#0b0a15"/><stop offset=".53" stop-color="#18132e"/><stop offset="1" stop-color="#271a48"/></linearGradient>
+    <linearGradient id="light" x2=".86" y2="1"><stop stop-color="#f2ddff"/><stop offset=".5" stop-color="#b798ff"/><stop offset="1" stop-color="#7858ff"/></linearGradient>
+    <linearGradient id="type"><stop stop-color="#e3ccff"/><stop offset="1" stop-color="#a380ff"/></linearGradient>
+    <radialGradient id="haze"><stop stop-color="#8053dd" stop-opacity=".66"/><stop offset="1" stop-color="#5f2dda" stop-opacity="0"/></radialGradient>
+    <radialGradient id="cap" cx=".38" cy=".2" r=".8"><stop stop-color="#ffdf9b"/><stop offset=".32" stop-color="#ffad59"/><stop offset=".68" stop-color="#fe7e31"/><stop offset=".9" stop-color="#cf421c"/><stop offset="1" stop-color="#94335c"/></radialGradient>
+    <radialGradient id="stem" cx=".28" cy=".22" r=".86"><stop stop-color="#fff8e4"/><stop offset=".58" stop-color="#ffe0ad"/><stop offset=".83" stop-color="#d59978"/><stop offset="1" stop-color="#94608e"/></radialGradient>
+    <linearGradient id="pin"><stop stop-color="#e1996f"/><stop offset=".33" stop-color="#ffdcaa"/><stop offset="1" stop-color="#b1685a"/></linearGradient>
+    <radialGradient id="eye" cx=".28" cy=".19" r=".85"><stop stop-color="#807098"/><stop offset=".37" stop-color="#342740"/><stop offset="1" stop-color="#120f20"/></radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.1" fill="#d8c8ff" opacity=".2"/></pattern>
+    <pattern id="grain" width="5" height="3" patternUnits="userSpaceOnUse"><path d="M0 0H5" stroke="#6b281a" stroke-opacity=".11"/></pattern>
+    <path id="dome" d="M-131 123C-129 46-71 6 0 6S129 46 131 123C128 153-128 153-131 123Z"/>
+    <path id="body" d="M-52 0C-65 22-81 61-79 100C-78 145 78 145 79 100C81 61 65 22 52 0C42-10-42-10-52 0Z"/>
+    <path id="ray" d="M427 415C740 368 685 119 930 187S1190 246 1344 22"/>
+    <path id="field" d="M-20 360C209 262 400 479 634 294S983 57 1308 151"/>
+    <g id="orb"><ellipse rx="11" ry="17" fill="#bd7372"/><ellipse rx="10.5" ry="16.5" cx=".8" cy="1.1" fill="#57333b"/></g>
+    <g id="ball"><path d="M-2 16L14 16C26 11 26-12 14-16H-2Z" fill="#39294a"/><ellipse cx="-2" rx="11.2" ry="16.4" fill="url(#eye)" stroke="#ae9dce" stroke-width=".8"/></g>
+  </defs>
+  <rect width="1280" height="396" fill="url(#bg)"/>
+  <ellipse cx="944" cy="198" rx="490" ry="356" fill="url(#haze)"/>
+  <path d="M678 0h602v396H678z" fill="url(#dots)"/>
+  <g fill="none" stroke="#c69fff" stroke-width="1.1" opacity=".23">
+    <use href="#field"/><use href="#field" y="8" opacity=".75"/><use href="#field" y="16" opacity=".6"/><use href="#field" y="24" opacity=".45"/><use href="#field" y="32" opacity=".3"/>
+    <use href="#ray"/><use href="#ray" y="-10" opacity=".8"/><use href="#ray" y="-20" opacity=".6"/><use href="#ray" y="-30" opacity=".4"/>
+  </g>
+  <g transform="translate(73 78) scale(1.13)" fill="url(#light)"><path d="M3 11Q3 9 5 8L18 1.8Q20 1 22 1.8L36 8.5 19 17 3 24.8Z"/><path d="M3 28 19 20.3 36 12V20L19 28.5 3 36Z"/><path d="M21 31 36 23.6V30L21 38Z"/></g>
+  <g font-family="Inter,Arial,Helvetica,sans-serif">
+    <text x="136" y="110" font-size="20" fill="#ccb9ff" font-weight="bold" letter-spacing="5">FDM STUDIO</text>
+    <text x="70" y="228" font-size="98" letter-spacing="-5" font-weight="bold" fill="#fcfaff">Figurine<tspan fill="url(#type)">Flow</tspan></text>
+    <text x="79" y="291" font-size="30" letter-spacing="1.25" fill="#d0cce4">Model. Split. Print. Assemble.</text>
+  </g>
+  <g transform="translate(948 0)">
+    <g fill="none" stroke="#c9abff" stroke-width="1">
+      <ellipse cy="333" rx="176" ry="29" opacity=".5"/><ellipse cy="333" rx="156" ry="25" opacity=".6" stroke-dasharray="2 6"/>
+      <g opacity=".86"><path d="M0 5V382M-184 333H184" stroke-dasharray="5 6"/></g>
+      <path d="M-53 109V214M53 109V214" stroke-dasharray="4 5"/>
+      <path d="M157 35h19m-19 287h19M166 35V158m0 43v121"/><circle cy="35" cx="166" r="2.5" fill="#eddfff"/><circle cy="322" cx="166" r="2.5" fill="#eddfff"/>
+    </g>
+    <text x="166" y="185" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="17" fill="#e7deff">64 mm</text>
+    <ellipse cy="327" rx="95" ry="16" fill="#110626" opacity=".42"/>
+    <g transform="translate(0 27)">
+      <use href="#dome" fill="url(#cap)" stroke="#ffbe7b" stroke-width=".8"/>
+      <use href="#dome" fill="url(#grain)"/>
+      <path d="M-126 100Q-108 47-70 33" fill="none" stroke="#fff0bd" opacity=".45" stroke-width="2.5"/>
+    </g>
+    <g transform="translate(0 195)">
+      <use href="#body" fill="url(#stem)" stroke="#f0c99e" stroke-width=".7"/>
+      <use href="#body" fill="url(#grain)"/>
+      <ellipse rx="52" ry="9" fill="#ffeec5"/>
+      <path d="M-35 0V-17H35V0C35 9-35 9-35 0Z" fill="url(#pin)"/>
+      <ellipse rx="35" ry="6.3" cy="-17" fill="#fff0cf"/>
+      <use href="#orb" x="-46" y="69"/><use href="#orb" x="8" y="74"/>
+      <path d="M-44 69l-76 25M9 74l-76 26" stroke="#391d46" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <use href="#ball" transform="translate(-131 97) rotate(-18)"/><use href="#ball" transform="translate(-78 103) rotate(-18)"/>
+    </g>
+  </g>
+</svg>

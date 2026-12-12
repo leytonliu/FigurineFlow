@@ -1,22 +1,97 @@
-<div align="center">
+<p align="center">
+  <img src="docs/hero.svg" width="100%" alt="FigurineFlow · 小灯菇的帽盖、主体与双眼分解示意">
+</p>
 
-<img src="web/mark.svg" alt="" width="64">
+<h1 align="center">FigurineFlow · 手办工作台</h1>
 
-# FigurineFlow · 手办工作台
+<p align="center">从一张参考图到一盒分色零件，打印出来，亲手拼好。</p>
 
-**把参考图做成可以拆开打印、再亲手拼起来的手办。**
+<p align="center">
+  <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a><br>
+  <a href="https://github.com/leytonliu/FigurineFlow/releases/latest">下载</a> ·
+  <a href="#开始使用">开始使用</a> ·
+  <a href="#工作台画面">工作台画面</a> ·
+  <a href="https://github.com/leytonliu/FigurineFlow/issues">反馈问题</a> ·
+  <a href="#许可与致谢">许可</a>
+</p>
 
-[最新版本](https://github.com/leytonliu/FigurineFlow/releases/latest)　·　[操作图解](docs/quickstart.md)　·　[马里奥实打案例](examples/mario/README.md)　·　[11 个项目技能](.agents/skills)　·　[参与开发](CONTRIBUTING.md)
+<p align="center">
+  <img src="https://img.shields.io/github/v/release/leytonliu/FigurineFlow?color=8259ef" alt="最新版本">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3676ab" alt="Python 3.11 及以上">
+  <img src="https://img.shields.io/badge/agent-Codex%20%7C%20Claude%20Code-f97316" alt="Codex 与 Claude Code">
+  <img src="https://img.shields.io/badge/license-MIT-64748b" alt="MIT 许可">
+</p>
 
-</div>
+<table>
+  <tr>
+    <td width="50%" align="center"><a href="examples/mario/README.md"><img src="docs/turntable.gif" width="100%" alt="马里奥定版装配旋转一周"></a><br><b>马里奥</b> · 看 180 mm 手办从六张照片到实打成品</td>
+    <td width="50%" align="center"><a href="examples/bud/README.md"><img src="docs/explode.gif" width="100%" alt="小灯菇分解、查看网格和合拢"></a><br><b>小灯菇</b> · 用四个 STL 亲手试一次拆件</td>
+  </tr>
+</table>
 
-![在项目库中拖动马里奥，从各个角度查看装配](docs/studio.png)
+## FigurineFlow 是什么
 
-在本机浏览器里审图、旋转和拆开网格、试切、分色试排、检查 3MF、排版说明书。需要修面、雕刻或做复杂的共形拆件时，把当前步骤交给 Codex 或 Claude Code。每次提交都会保留可以回看的版本。
+我做马里奥的时候，最费工夫的是那些要等拼起来才看得出的问题。比如眼睛从正面看刚刚好，转到侧面才发现眼窝切深了，露出一圈槽壁。改完还得记得换掉哪几件、重切哪几盘、更新说明书里的哪张图。
 
-## 快速开始
+我把这套做手办的流程整理成了 **一个本地工作台和 [11 个项目技能](.agents/skills)**。你可以在浏览器里检查每一步，把具体修改交给 Codex 或 Claude Code，再回到原来的角度看结果。已经有模型或 3MF 的话，直接从中途开始就行。
 
-已安装 Python 3.11+ 和现代浏览器即可打开。无需安装前端依赖或填写 API 密钥。
+### 能做什么
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>📍 在图上指出要改的地方</b><br><br>点一下帽檐、眉尾或衣物接缝，写下要保留的细节。发给代理的任务会带上标记位置、原件和当前版本。</td>
+    <td width="50%" valign="top"><b>🧩 拆开看，也能只重做一件</b><br><br>隐藏帽盖、单独看眼睛，拖动切面检查切在哪里。返工时只选要替换的文件，同一步的其他零件留在原处。</td>
+  </tr>
+  <tr>
+    <td valign="top"><b>🎨 从分色追到每一盘</b><br><br>按件号记录料色和方向，试排后读回手摆 3MF。点开一盘，查看里面的零件、层高、支撑设置和复切警告。</td>
+    <td valign="top"><b>📖 用定版工程做拼装指南</b><br><br>从 3MF 提取找件表，配上实拍和分解图。按装入顺序排好每一步，导出 CSV，用浏览器保存 A4 PDF。</td>
+  </tr>
+</table>
+
+### 做出来是什么样
+
+这只马里奥最后分成了 **31 件，9 盘**。光是两只眼睛，一开始就有八件。后来把两颗白色高光和眼白做在一起，少找了两个小白点，也少粘了两次。
+
+<p align="center">
+  <a href="examples/mario/README.md"><img src="examples/mario/hero.webp" height="286" alt="按定版网格复原的装配渲染"></a>
+  <a href="examples/mario/README.md"><img src="examples/mario/print.webp" height="286" alt="打印拼装后的马里奥实拍"></a><br>
+  <sub>左侧为定版装配渲染，右侧为打印成品实拍。<a href="examples/mario/README.md">查看完整制作记录 →</a></sub>
+</p>
+
+### 制作流程
+
+| 预览 | 步骤 | 这一关看什么 |
+| :---: | --- | --- |
+| <img src="examples/mario/views.webp" width="168" alt="早期六视图"> | **01 · [参考与定尺](.agents/skills/reference-analysis/SKILL.md)** | 选主图、定总高，标清角色左右。侧视图看鼻尖和帽檐，仰视图补鞋底。 |
+| <img src="examples/mario/stitch.webp" width="168" alt="背带裤走线细节"> | **02 · [造型与修面](.agents/skills/figurine-modeling/SKILL.md)** | 对照同机位的修前修后图，换个角度看表情、高光和衣物走线。 |
+| <img src="examples/mario/split.webp" width="168" alt="早期分色方案"> | **03 · [分色拆件](.agents/skills/color-partition/SKILL.md)** | 编件号、配颜色，选接缝与贴合面。检查单件是否封闭，拆开后能否平稳打印。 |
+| <img src="examples/mario/socket.webp" width="168" alt="眼窝修前修后"> | **04 · [装配试配](.agents/skills/figurine-assembly/SKILL.md)** | 检查插入方向、侧隙和止挡。先试装小件，特别留意从斜侧面才能看到的缝。 |
+| <img src="examples/mario/nose.webp" width="168" alt="鼻子的 Z 缝位置"> | **05 · [摆盘与导出](.agents/skills/figurine-print-planner/SKILL.md)** | 比较不同朝向的着床、层纹和支撑痕。像鼻子这样只有一面外露的零件，优先把 Z 缝藏到背面。 |
+| <img src="docs/plates.png" width="168" alt="九盘的零件与复切记录"> | **06 · [逐盘复切](.agents/skills/fdm-print-validation/SKILL.md)** | 以定版 3MF 为准逐盘切片。核对盘号和警告，在预览里查首层、支撑和外墙起点。 |
+| <img src="examples/mario/eyes.webp" width="168" alt="眼睛局部细节"> | **07 · [实打验证](.agents/skills/physical-proof/SKILL.md)** | 先干装，检查松紧、色缝和站姿。拍下实物，把材料和试装结果记在同一版里。 |
+| <img src="examples/mario/badge.webp" width="168" alt="帽徽装配图解"> | **08 · [拼装与发布](.agents/skills/figurine-assembly-guide/SKILL.md)** | 对照最终盘表编排说明书。检查左右、件号和安装顺序，再整理 PDF、找件表与发布资料。 |
+
+## 开始使用
+
+| 想做的事 | 需要准备 |
+| --- | --- |
+| 打开工作台、看案例、旋转网格 | Python 3.11 或更新版本、支持 WebGL 的浏览器 |
+| 给已有 STL 定尺、分色、试排 | 准备好二进制 STL，仓库里也有一套[小灯菇](examples/bud)可试 |
+| 执行平面拆件 | 本机安装 Blender |
+| 逐盘复切 | 本机安装支持命令行切片的 Bambu Studio |
+| 让代理协助制作 | 使用自己的 Codex 或 Claude Code，在仓库目录打开会话 |
+
+### 让代理帮你启动
+
+复制下面这段话，发给 Codex 或 Claude Code。
+
+```text
+请帮我从 https://github.com/leytonliu/FigurineFlow 克隆项目。
+阅读 AGENTS.md，检查本机 Python、Blender 和 Bambu Studio 的可用情况。
+启动工作台，先打开小灯菇的示例副本，带我看一下怎么拆开检查。
+```
+
+### 自己启动
 
 ```sh
 git clone https://github.com/leytonliu/FigurineFlow.git
@@ -24,95 +99,50 @@ cd FigurineFlow
 python -X utf8 flow.py
 ```
 
-Windows 可双击 [start-windows.cmd](start-windows.cmd)。macOS 和 Linux 可运行 `sh start-mac.command`。如果浏览器没有自动打开，访问 [本机工作台](http://127.0.0.1:8767/)。终端保持运行，按 Ctrl+C 退出。
+也可以从[发布页](https://github.com/leytonliu/FigurineFlow/releases/latest)下载源代码并解压。Windows 双击 `start-windows.cmd`，macOS 或 Linux 在项目目录运行 `sh start-mac.command`。保持终端开启，在浏览器访问 [127.0.0.1:8767](http://127.0.0.1:8767/)。
 
-也可以把下面这句话发给你的编程代理。
+**第一次用，建议试试切一顶帽盖。** 在项目库选择「小灯菇」→「打开示例副本」，选 `02-orange.stl`，法向选 Z，填入 46 mm。点「预览切面」，转一圈看看交线。安装了 Blender 就可以点「执行拆件」。这个坐标只适用于示例帽盖。
 
-> 请从 https://github.com/leytonliu/FigurineFlow 克隆项目，阅读 AGENTS.md，核对 Python 和本机工具，启动工作台。先用小灯菇试做，保留现有模型。
+[跟着图解走完一次制作](docs/quickstart.md) · [命令行与工具配置](docs/cli.md) · [版本与验收原理](docs/design.md)
 
-## 打开就能试
+## 怎么请代理修改
 
-| [旋转、拆开、查看单件](examples/bud/README.md) | [调整切面，调用 Blender](docs/quickstart.md) |
-| --- | --- |
-| ![小灯菇爆炸视图](docs/bud.png) | ![预览切割](docs/cut.png) |
-| **按颜色和朝向试排** | **查找真实盘号与警告** |
-| ![分色试排](docs/layout.png) | ![盘表和刀路](docs/plates.png) |
-| **回到问题发生的版本** | **编辑图解，打印成 PDF** |
-| ![眼窝修前修后](docs/review.png) | ![说明书排版](docs/guide.png) |
+选中要改的图片或零件，写下范围和要求。点「交给 Codex」或「交给 Claude Code」，把生成的任务粘贴到代理会话。比如眼睛周围露出了槽壁，可以这样说。
 
-- **从案例开始**　拖动马里奥，点「查看制作过程」。36 个角度由定版装配渲染，八步回放可查眼窝修复、衣纹、九盘与实拍。公开案例只读。
-- **从网格开始**　选「小灯菇」→「打开示例副本」。四个真实 STL 可单独查看、分解、调整料色和轴向平切。
-- **从自己的文件开始**　新建项目，拖入照片、模型或手摆 3MF。用图上标记、单件选择和同机位对照说明改动。点「交给 Codex」复制任务，发到本仓库的代理会话，工作台会跟踪结果。可随时复制项目或选文件返工。
+> 只修左眼靠鼻梁这段。保留眼白露出的高度，别动眉毛和另一只眼。给我一组正面和斜侧面同角度对比，先别更新整套打印工程。
 
-[跟着图解走完一次制作](docs/quickstart.md)　·　[查看版本、返工和验收原理](docs/design.md)
+代理按任务上报进度、提交文件后，回到工作台检查。需要调整就选「返工」，只勾要替换的文件。觉得上一版更好，点右上角的版本号就能找回。
 
-## 八步里，每一步都留下能检查的东西
+## 工作台画面
 
-| 步骤与操作规范 | 交付 | 重点 |
-| --- | --- | --- |
-| 01 [参考与定尺](.agents/skills/reference-analysis/SKILL.md) | 照片或源模型 | 尺寸、主视角、哪些细节不能改 |
-| 02 [造型与修面](.agents/skills/figurine-modeling/SKILL.md) | 模型和对照图 | 相同机位复查轮廓、折痕与碎高光 |
-| 03 [分色拆件](.agents/skills/color-partition/SKILL.md) | STL 或 3MF、[零件表](templates/parts.csv) | 平背、轮廓沉槽、实体完整性 |
-| 04 [装配试配](.agents/skills/figurine-assembly/SKILL.md) | [配合记录](templates/fit.csv)、截面或试装报告 | 单边侧隙、轴向余量、完整装入路径 |
-| 05 [摆盘与导出](.agents/skills/figurine-print-planner/SKILL.md) | 一个带盘号的 Bambu Studio 工程 | 着床、外露面、支撑接点、Z 缝 |
-| 06 [逐盘复切](.agents/skills/fdm-print-validation/SKILL.md) | 与工程对应的 `slices.json` | 逐盘回读刀路，人工看警告与外墙 |
-| 07 [实打验证](.agents/skills/physical-proof/SKILL.md) | 实拍与[试打记录](templates/print.md) | 干装、站稳、实际松紧与露缝 |
-| 08 [拼装与发布](.agents/skills/figurine-assembly-guide/SKILL.md) | PDF、CSV 或 JSON 找件表 | 定版盘号、子件和装配顺序一致 |
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/studio.png" width="100%" alt="项目库和装配转台"><br><b>项目库</b> · 拖动查看 36 个角度，打开案例或复制自己的项目。</td>
+    <td width="50%" valign="top"><img src="docs/bud.png" width="100%" alt="四件式小灯菇分解预览"><br><b>三维检查</b> · 拖动分解滑杆，单独查看、隐藏和还原零件。</td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/cut.png" width="100%" alt="帽盖的切面"><br><b>平面拆件</b> · 先看切面与网格的交线，再决定是否动刀。</td>
+    <td valign="top"><img src="docs/review.png" width="100%" alt="眼窝返工对照"><br><b>修前修后</b> · 对比鼻梁一侧的眼窝边缘，检查槽壁是否外露。</td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/layout.png" width="100%" alt="按颜色和方向试排"><br><b>分色试排</b> · 选朝下轴、旋转方向和间距，导出候选坐标。</td>
+    <td valign="top"><img src="docs/guide.png" width="100%" alt="拼装说明书排版"><br><b>拼装指南</b> · 换封面、找零件、排列图解，打印前逐页检查。</td>
+  </tr>
+</table>
 
-另有[流程入口](.agents/skills/figurine-master/SKILL.md)、[外观对照](.agents/skills/visual-regression/SKILL.md)和[工程回读](.agents/skills/figurine-export/SKILL.md)。技能在仓库内维护，无需复制到个人目录。
+## 常见问题
 
-## 为什么把马里奥做成主案例
+**只给一张照片，能直接出整套打印文件吗？**<br>
+照片可以作为起点。建模和复杂曲面拆件需要创作者或代理配合建模工具完成。试排按外框估算并输出 CSV，最终 3MF 要在切片器里核实支撑、禁区和朝向。打印与发布由你决定。
 
-第 36 轮从正面看，眼睛已经装好了。转到侧面，眼缘却露出一整圈槽壁。后来两只虹膜又在盘里轻微相交，切片仍能出刀路。最后拿到实物，蓝黑之间的缝还得重新试。
+**项目保存在什么地方？**<br>
+默认保存在本机用户目录的 `.figurineflow` 下。备份时复制整个目录。未提交的草稿留在当前浏览器。代理任务包含本机文件路径，发送前请核对内容。
 
-![同一只眼睛的槽壁修前与修后](examples/mario/socket.webp)
+**能下载马里奥的 STL 吗？**<br>
+公开案例包含渲染、实拍和制作记录，未附马里奥原始模型和 3MF。想试完整的网格操作，可以用仓库自带的[小灯菇四件套](examples/bud)。
 
-同一件手办有过 7 件试打、35 件分色草案、33 件手摆基准和 31 件定版。H2D 的第 11 盘与 A1 的第 03 盘都装过虹膜。**用件号追踪零件，用工程摘要确认哪一版上了打印机。** [看完整时间线和照片](examples/mario/README.md)
+## 许可与致谢
 
-## 本地工具
+代码、技能、模板和原创小灯菇采用 [MIT 许可](LICENSE)。马里奥案例图、角色及商标不在该许可范围内。
 
-```sh
-python flow.py demo
-python flow.py list
-python flow.py inspect examples/bud/02-orange.stl
-python flow.py new "我的手办" --height 180 --start split
-```
-
-将下面的 `PROJECT_ID` 和版本号换成 `list` 或 `status` 显示的实际值。要使用独立数据目录，可在每条命令的 `flow.py` 后、子命令前加 `--data "目录"`。
-
-```sh
-python flow.py status PROJECT_ID
-python flow.py prompt PROJECT_ID
-python flow.py add PROJECT_ID --rev 1 examples/bud/01-cream.stl examples/bud/parts.csv
-python flow.py history PROJECT_ID
-python flow.py verify PROJECT_ID
-```
-
-**逐盘复切**需要安装兼容的 Bambu Studio。用本地可信的工程和切片器，指定尚未创建的输出目录。
-
-```powershell
-python flow.py slice "model.3mf" --studio "C:/Program Files/Bambu Studio/bambu-studio.exe" --out work/slice-01
-```
-
-脚本固定摆向和位置，分别保存日志、结果和刀路，生成 [slices.json 示例所示的报告](examples/mario/slices.json)。回到工作台登记报告。从复切直接开始还要登记源工程。外部预设和环境未变时可用同一命令续跑。遇到警告，回到 Studio 检查对应层。
-
-**Blender** 用于实际几何制作。跟着[原创示例](examples/bud/README.md)从脚本生成装配，或运行[平切工具](tools/split_model.py)。默认不加销。复杂的曲面拆色、建模和干涉分析由创作者或代理使用相应工具完成。工作台内的试排按投影外框估算并输出 CSV，候选仍需在切片器中落盘并保存 3MF。
-
-
-
-## 数据、验证与边界
-
-- 工作台只监听本机回环地址。项目默认存入用户主目录的 `.figurineflow`，含 SQLite 版本记录与登记文件副本。备份时复制整个目录。代理任务里带本机路径，交给第三方前请自行核对。
-- 每个文件上限 512 MiB。WebGL 预览支持二进制 STL、OBJ 和内嵌未压缩的静态 GLB，每文件最多 40 MiB，合计至多 80 万三角面。只对单件不超过 15 万面的 STL 统计未配对边，超出时显示 `null`。预览颜色仅用于区分零件，分解方向是查看辅助。
-- 工作台核对文件类型、摘要、部分几何与报告字段。图片、文档和人工判断仍需本人核实。无法由文件名证明已实打，也不能由正挤出计数推断可打印性。
-- 本次在 Windows、Python 3.13、Chrome、Blender 5.3 和 Bambu Studio 02.09.02.62 验证主要路径。其他系统和切片器版本有待实测。没有后台打印、自动上传或强制订阅。
-
-## 开发与许可
-
-```sh
-python -X utf8 -m unittest discover -s tests -v
-```
-
-欢迎提交[可复现的问题或改进](CONTRIBUTING.md)。工作台的阶段审阅和代理交接参考了 [Charakuru 的公开说明](https://github.com/nanocle/Charakuru)。本项目独立实现，未引入其发行包、代码或素材。视觉设计借鉴了 [React Bits](https://reactbits.dev/) 的动态背景与微交互。详见[设计取舍](docs/design.md)。
-
-代码、技能、模板和原创小灯菇采用 [MIT](LICENSE)。马里奥仅用于展示本次制作过程，角色、商标及相关案例图不随软件授予使用许可。公开仓库不含马里奥原始模型、打印工程或个人工作区。
+工作台的分步审阅与代理交接借鉴了 [Charakuru](https://github.com/nanocle/Charakuru)，动态背景和交互参考了 [React Bits](https://reactbits.dev/)。欢迎[提交问题](https://github.com/leytonliu/FigurineFlow/issues)或[参与开发](CONTRIBUTING.md)。
