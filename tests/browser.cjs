@@ -117,12 +117,20 @@ const start = async () => {
     await click(".tool-drawer > summary");
     assert.match(await loc("#tools").innerText(), /Tripo 整组定尺/);
     await click(".tool-drawer > summary");
-    await attach(["examples/bud/01-cream.stl", "examples/bud/parts.csv"]);
+    const sha = (bytes) => require("node:crypto").createHash("sha256").update(bytes).digest("hex");
+    await attach(["examples/bud/01-cream.stl", "examples/bud/02-orange.stl", "examples/bud/parts.csv"]);
+    assert.ok(await loc("#approve").isDisabled());
+    await attach([file("split-review.json", JSON.stringify({
+      source_sha256:sha(Buffer.from(completed, "base64")),target_mm:180,scope:"full",
+      outputs:Object.fromEntries(["01-cream.stl","02-orange.stl"].map(f=>[f,sha(fs.readFileSync("examples/bud/"+f))])),
+      parts:[{id:"stem",file:"01-cream.stl"},{id:"cap",file:"02-orange.stl"}],
+      joints:[{type:"plane",male:"stem",female:"cap"}]
+    }))]);
     await click(".tool-drawer > summary");
     await click("#parts");
     await fill("#partForm [name=name]", "Component A");
     await click("#partForm .primary");
-    await p.locator("#inspector > .files .file").nth(2).waitFor();
+    await p.locator("#inspector > .files .file").nth(4).waitFor();
     await click(".tool-drawer > summary");
     await click("#parts");
     assert.equal(await loc("#partForm [name=name]").inputValue(), "Component A");
@@ -162,7 +170,7 @@ const start = async () => {
     await fill("#redoForm textarea", "Update one part");
     await click("#redoForm button");
     await loc("#approve").waitFor();
-    assert.equal(await p.locator("#inspector > .files .file").count(), 2);
+    assert.equal(await p.locator("#inspector > .files .file").count(), 4);
     assert.equal(await p.locator("[data-before]").count(), 1);
     await click("#versions");
     await click(".versions button:nth-child(2)");

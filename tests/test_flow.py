@@ -73,12 +73,36 @@ class ProjectTests(unittest.TestCase):
         src = package()
         case = (ROOT / "examples/mario/hero.webp").read_bytes()
         sample = (ROOT / "examples/bud/01-cream.stl").read_bytes()
+        case_part = (ROOT / "examples/bud/02-orange.stl").read_bytes()
         inputs = [
             {"ref.webp": case},
             {"01-front.webp": case},
             {"original.glb": sample_glb()},
-            {"body.stl": sample},
-            {"layout.3mf": src, "report.json": json.dumps(simulated_report(src)).encode()},
+            {
+                "body.stl": sample,
+                "cap.stl": case_part,
+                "parts.csv": b"part_id\nbody\ncap",
+                "split-review.json": json.dumps(
+                    dict(
+                        scope="full",
+                        source_sha256=hashlib.sha256(sample_glb()).hexdigest(),
+                        target_mm=180,
+                        outputs={
+                            "body.stl": hashlib.sha256(sample).hexdigest(),
+                            "cap.stl": hashlib.sha256(case_part).hexdigest(),
+                        },
+                        parts=[
+                            dict(id="body", file="body.stl"),
+                            dict(id="cap", file="cap.stl"),
+                        ],
+                        joints=[dict(male="body", female="cap", type="plane")],
+                    )
+                ).encode(),
+            },
+            {
+                "layout.3mf": src,
+                "report.json": json.dumps(simulated_report(src)).encode(),
+            },
             {"image.webp": case},
             {"manual.pdf": b"%PDF-test", "parts.csv": b"id,part"},
         ]

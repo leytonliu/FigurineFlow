@@ -1,4 +1,4 @@
-import { esc, icon, pic, saveBlob } from "./ui.js";
+import { esc, icon, pic, saveBlob, fileURL } from "./ui.js";
 
 const number = (value) => Number(value.toPrecision(10)).toString();
 const action = (id, symbol, title) =>
@@ -298,13 +298,67 @@ function prepareTool(node, { p, tools, index, run }) {
   if (!ready && tools.blender) wire(node, "prepare", () => run({ kind: "prepare" }));
 }
 
+function partitionTool(node, {p,index,tools,run}) {
+  const files = p.steps[index].files;
+  const blend = files.find((f) => f.name === "tripo-working.blend");
+  const plan = files.find((f) => f.name === "partition-plan.json");
+  const source = p.steps.find((s) => s.id === "model");
+  const original = source.files.find((f) => f.sha256 === source.tripo_sha256);
+  node.innerHTML = heading("layers", "分色重拆与榫槽") +
+    "<small>按固有色和接缝调整件号。装饰件用平背浅槽，承力件用一体 D 榫。先在项目副本验证局部。</small>" +
+    (blend && original ? action("draft","download","下载节点清单与方案模板") : "<small>先生成定尺副本，再让代理按分件规范制作方案。</small>") +
+    (blend && !plan ? "<small>请核对装入方向、中心和尺寸，再登记 partition-plan.json。</small>" : "") +
+    (tools.blender && blend && plan ? action("partition","cut","按方案生成配对件") : "") +
+    '<small role="alert"></small>';
+  if (blend && original) wire(node,"draft",async () => {
+    const record=files.find(f=>f.name==="tripo-source.json");
+    const nodes=record ? (await (await fetch(fileURL(p,record))).json()).objects : original.stats.tripo_parts;
+    const draft={scope:"sample",source_sha256:original.sha256,working_sha256:blend.sha256,
+      target_mm:p.height,available_nodes:nodes.map(o=>o.name),
+      parts:[{id:"base",name:"底座",color:"#AB7142",role:"structural",nodes:[]},
+        {id:"body",name:"主体",color:"#436AAC",role:"structural",nodes:[]}],
+      joints:[{type:"d",male:"base",female:"body",center:null,axis:null,diameter:null,
+        depth:null,clearance:0.2,relief:0.4,wall:1.2}]};
+    saveBlob(JSON.stringify(draft,null,2),"partition-plan.json","application/json");
+  });
+  if (tools.blender && blend && plan) wire(node,"partition",()=>run({kind:"partition"}));
+  const report = files.find(f => f.name === "split-review.json");
+  if (report && report.size <= 8 * 1024 ** 2) {
+    const result = document.createElement("details");
+    result.innerHTML = "<summary>查看接口记录（mm）</summary>";
+    node.append(result);
+    result.ontoggle = async () => {
+      if (!result.open || result.querySelector("small")) return;
+      const text = document.createElement("small");
+      text.style.whiteSpace = "pre-line";
+      text.textContent = "正在读取…";
+      result.append(text);
+      try {
+        const data = await (await fetch(fileURL(p, report))).json();
+        const names = new Map(data.parts.map(part => [part.id, part.name || part.id]));
+        const fmt = x => Number(x).toFixed(3);
+        text.textContent = data.joints.map(j => {
+          const kind = ({d:"一体 D 榫",recess:"平底浅槽",plane:"平切"})[j.type] || "定制接口";
+          const rows = j.depth_min_median_max_mm;
+          const gap = rows?.length ? "\n单边 " + fmt(Math.min(...rows.map(r=>r[1]))) +
+            "–" + fmt(Math.max(...rows.map(r=>r[3]))) : "";
+          const bottom = j.measured_relief_mm == null ? "" : " · 槽底 " + fmt(j.measured_relief_mm);
+          return names.get(j.male) + " → " + names.get(j.female) + " · " + kind + gap + bottom;
+        }).join("\n\n");
+      } catch {
+        text.textContent = "接口报告无法读取，请核对文件。";
+      }
+    };
+  }
+}
+
 export function stageTools(node, options) {
   const id = options.p.steps[options.index]?.id;
   const master = options.p.steps.find((s) => s.id === "model");
   const hasSTL = options.p.steps[options.index]?.files.some((f) => f.key.endsWith(".stl"));
   const renders = {
     model: hasSTL ? [meshTool] : [],
-    split: master?.tripo_sha256 ? [prepareTool, ...(hasSTL ? [meshTool, fitTool] : [])] : [meshTool, fitTool],
+    split: master?.tripo_sha256 ? [prepareTool, partitionTool, ...(hasSTL ? [meshTool, fitTool] : [])] : [meshTool, fitTool],
     layout: [sliceTool],
     print: [proofTool],
   }[id];

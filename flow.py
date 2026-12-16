@@ -74,6 +74,7 @@ def main():
         "prompt",
         "begin",
         "prepare",
+        "partition",
         "history",
         "verify",
         "add",
@@ -81,7 +82,7 @@ def main():
     ):
         sub = actions.add_parser(cmd)
         sub.add_argument("project")
-        if cmd in ("add", "progress", "begin", "prepare"):
+        if cmd in ("add", "progress", "begin", "prepare", "partition"):
             sub.add_argument("--rev", type=int, required=True)
         if cmd == "add":
             sub.add_argument("files", type=Path, nargs="+")
@@ -128,6 +129,18 @@ def main():
         p = ws.read(args.project)
         if args.action == "prepare":
             return prepare(ws, p, args.rev)
+        if args.action == "partition":
+            import time
+            from studio.jobs import start_job, get_job
+
+            task.check(ws, p["id"], args.rev)
+            job = start_job(ws, p, "partition")
+            while job["status"] == "running":
+                time.sleep(0.25)
+                job = get_job(ws, p["id"])
+            if job["status"] != "done":
+                raise ValueError(job["message"] + " " + job.get("folder", ""))
+            return job
         if args.action == "history":
             return ws.history(args.project)
         if args.action == "prompt":

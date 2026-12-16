@@ -69,7 +69,7 @@
 | <img src="examples/mario/hero.webp" width="168" alt="单张参考原图"> | **01 · [原图](.agents/skills/multiview-tripo/SKILL.md)** | 只需拖入 1 张参考图并定目标总高，直接交给代理生成正/左/右/背标准四视图。 |
 | <img src="examples/mario/views.webp" width="168" alt="标准多视图对照"> | **02 · [多视图](.agents/skills/multiview-tripo/SKILL.md)** | 与原图并排检查四视图是否一致；有问题点图标记重画单张，确认后送 Tripo 生成并补面。 |
 | <img src="examples/mario/stitch.webp" width="168" alt="造型对照与细节"> | **03 · [造型检查](.agents/skills/figurine-modeling/SKILL.md)** | 旋转 Tripo 3D 母版与原图并排对照，锁最终毫米高；局部瑕疵点图修面，体形不对回 Tripo 重出。 |
-| <img src="examples/mario/socket.webp" width="168" alt="拆件与眼窝修前修后"> | **04 · [拆件](.agents/skills/color-partition/SKILL.md)** | 拖动爆炸滑杆看分色件与平背浅槽/D 榫，点击零件提改缝或试配。 |
+| <img src="examples/mario/socket.webp" width="168" alt="拆件与眼窝修前修后"> | **04 · [拆件](.agents/skills/color-partition/SKILL.md)** | 按固有色、接缝和打印方向重新划分零件。用[分件方案](docs/partition.md)生成一体 D 榫或平背浅槽，查看导出 STL 的实测间隙。 |
 | <img src="docs/plates.png" width="168" alt="九盘与复切记录"> | **05 · [摆盘](.agents/skills/figurine-print-planner/SKILL.md)** | 同屏看按色分盘、Z 缝、层高与逐盘复切结果，不满意点盘提调整。 |
 | <img src="examples/mario/eyes.webp" width="168" alt="眼睛局部细节"> | **06 · [实打](.agents/skills/physical-proof/SKILL.md)** | 传实拍图核对干装松紧与站姿，有问题一键局部返工只换对应 STL。 |
 | <img src="examples/mario/badge.webp" width="168" alt="帽徽装配图解"> | **07 · [发布](.agents/skills/figurine-assembly-guide/SKILL.md)** | 从定版 3MF 一键排版高清 A4 拼装指南、找件表与最终交付包。 |

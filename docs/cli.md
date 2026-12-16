@@ -46,6 +46,10 @@ python -X utf8 flow.py prepare PROJECT_ID --rev REV
 
 `prepare` 调用本机 Blender，校验锁定的 SHA-256，将所有节点一起等比定尺，最低点归零。在独立目录生成 `tripo-working.blend` 和 `tripo-source.json`，记录来源、节点、变换和高度。已有精修副本时直接接续，避免从原件重复开始。命令不会请求云端生成、修补网格或自动通过审阅。
 
+## 按件号生成配对榫槽
+
+按[拆件方案](partition.md)登记定尺副本与 `partition-plan.json` 后，运行 `python -X utf8 flow.py partition PROJECT_ID --rev REV`。任务会回读 STL 并把本轮结果一起登记。局部试件标记为 `sample`，保留在拆件阶段。
+
 ## 和代理交接
 
 以下命令中的 `PROJECT_ID` 和 `REV` 是占位符，分别换成项目 ID 与当前整数版本号。请沿用工作台复制出来的 `--data` 参数。`prompt` 会输出本机文件路径与本轮制作要求，不宜公开粘贴。

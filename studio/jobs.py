@@ -20,7 +20,7 @@ _lock = threading.Lock()
 
 
 def _tool(kind):
-    if kind == "prepare":
+    if kind in ("prepare", "partition"):
         kind = "split"
     # Explicit local overrides take priority. Only search fixed install locations.
     name = "BLENDER" if kind == "split" else "STUDIO"
@@ -71,6 +71,7 @@ def _inputs(p, kind, args):
     if p.get("archived"):
         raise ValueError("请先将项目从归档移回项目库")
     stage = {
+        "partition": "split",
         "prepare": "split",
         "resize": "model",
         "split": "split",
@@ -78,11 +79,18 @@ def _inputs(p, kind, args):
     }.get(kind)
     if not stage or p["index"] != IDS.index(stage):
         raise ValueError("只能在对应的当前制作阶段启动任务")
-    if kind == "prepare":
+    if kind in ("prepare", "partition"):
         model = p["steps"][IDS.index("model")]
         source = master_check(model)[1]
         if args or not source or source["sha256"] != model.get("tripo_sha256"):
             raise ValueError("请先确认 Tripo 原件。定尺直接使用项目目标高度")
+        if kind == "partition":
+            named = {f["name"]: f for f in current(p)["files"]}
+            if not {"partition-plan.json", "tripo-working.blend"} <= named.keys():
+                raise ValueError("请先登记 tripo-working.blend 和 partition-plan.json")
+            if named["partition-plan.json"]["size"] > 1024**2:
+                raise ValueError("拆件方案过大")
+            return named["partition-plan.json"]
         if any(
             f["name"].lower() in ("tripo-working.blend", "tripo-source.json")
             for f in current(p)["files"]
@@ -288,6 +296,69 @@ class _Job:
         )
         return files, f"已生成 {height:g} mm 工作副本与来源记录，原件未改动"
 
+    def partition(self):
+        p = self.project
+        self.ws.verify(p)
+        files = {f["name"]: f for f in current(p)["files"]}
+        source = files["tripo-working.blend"]
+        sha = p["steps"][IDS.index("model")]["tripo_sha256"]
+        out = self.folder / "partition"
+        log = self.folder / "blender.log"
+        self.progress(12, "Blender 正在按件号重拆、生成配对榫槽并回读 STL")
+        command = [
+            str(self.tool),
+            "--background",
+            "--factory-startup",
+            "--disable-autoexec",
+            "--python-exit-code",
+            "1",
+            "--python",
+            str(ROOT / "tools/partition.py"),
+            "--",
+            str(self.ws.path / p["id"] / source["key"]),
+            str(self.input),
+            str(out),
+            sha,
+            str(p["height"]),
+        ]
+        with log.open("wb") as stream:
+            result = self.run_tool(command, stdout=stream, stderr=subprocess.STDOUT)
+        if result.returncode:
+            reason = next(
+                (
+                    s.partition("PARTITION_ERROR:")[2]
+                    for s in log.read_text(
+                        encoding="utf8", errors="replace"
+                    ).splitlines()
+                    if s.startswith("PARTITION_ERROR:")
+                ),
+                None,
+            )
+            raise ValueError(reason or "拆件失败，查看 blender.log")
+        self.progress(88, "核对配对报告、输入版本和输出摘要")
+        self.ws.verify(p)
+        report = out / "split-review.json"
+        data = json.loads(report.read_text(encoding="utf8"))
+        parts = sorted(out.glob("part-*.stl"))
+        if not parts or data["outputs"] != {path.name: digest(path) for path in parts}:
+            raise ValueError("输出 STL 未与报告配对")
+        existing = {name for name in files if name.lower().endswith(".stl")}
+        if existing and existing != set(data["outputs"]):
+            raise ValueError("本步已有不同零件，请在项目副本中试拆，避免混入旧件")
+        if data["scope"] == "sample" and existing:
+            if "split-review.json" not in files:
+                raise ValueError("请在独立项目副本试拆，避免覆盖已有打印件")
+            prior = self.ws.path / p["id"] / files["split-review.json"]["key"]
+            if json.loads(prior.read_text(encoding="utf8")).get("scope") != "sample":
+                raise ValueError("局部试件不可覆盖整套结果")
+        label = "局部试件" if data["scope"] == "sample" else "整套候选"
+        return [
+            *parts,
+            out / "partition.blend",
+            out / "flow-parts.csv",
+            report,
+        ], f"{label} · {len(parts)} 件，{len(data['joints'])} 处接口，待装配复核"
+
     def split(self):
         self.progress(14, "Blender 正在切割并封口")
         out = self.folder / "split"
@@ -372,6 +443,7 @@ class _Job:
             if digest(self.input) != self.source["sha256"]:
                 raise ValueError("输入文件已改变，请重新登记")
             process, event = {
+                "partition": (self.partition, "按分色方案重拆并生成配对榫槽"),
                 "prepare": (self.prepare, "Tripo 整组定尺"),
                 "split": (self.split, "Blender 平面切割"),
                 "slice": (self.slice, "Bambu Studio 逐盘复切"),
@@ -440,7 +512,9 @@ def start_job(ws, p, kind, **args):
     tool = _tool(kind) if kind != "resize" else None
     if kind != "resize" and not tool:
         raise ValueError(
-            "未找到 Blender" if kind in ("split", "prepare") else "未找到 Bambu Studio"
+            "未找到 Blender"
+            if kind in ("split", "prepare", "partition")
+            else "未找到 Bambu Studio"
         )
     key = (ws.path, live["id"])
     with _lock:

@@ -15,6 +15,7 @@ from pathlib import Path
 from . import task
 from .inspectors import digest, inspect
 from .tripo import master_check
+from .partition import review
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = json.loads((ROOT / "studio/stages.json").read_text(encoding="utf8"))
@@ -667,6 +668,10 @@ class Workspace:
                     label="已确认 Tripo 补面母版", ok=locked, severity="hard",
                     detail=source["name"] if locked else "请先重做造型检查，确认 Tripo 补面原件",
                 ))
+                if locked:
+                    ok, detail = review(self.path / p["id"], files, source["sha256"], p["height"])
+                    items.append(dict(label="分色重拆与接口记录", ok=ok, detail=detail, severity="hard"))
+                missing = not any(f["key"].endswith(".stl") for f in files)
             elif any(f["key"].endswith(".glb") for f in files):
                 items.append(dict(label="已有分件接续", ok=False, severity="hard",
                                   detail="GLB 母版请从造型检查导入，拆件起步用于已有打印零件"))
@@ -683,7 +688,7 @@ class Workspace:
                 for f in files
                 if f["stats"].get("zero_area") or f["stats"].get("edges_not_paired")
             ]
-            if files:
+            if any(f["key"].endswith(".stl") for f in files):
                 items.append(
                     dict(
                         label="网格封闭无退化面 / 未配对边",
@@ -693,7 +698,7 @@ class Workspace:
                     )
                 )
             scale_warn = self._scale_notice(p)
-            if files and scale_warn:
+            if files and scale_warn and all(g["ok"] for g in items if g["severity"] == "hard"):
                 items.append(
                     dict(
                         label=f"尺寸匹配目标高度（{p['height']:g} mm ±5%）",
@@ -844,7 +849,11 @@ class Workspace:
                 f"已确认的 Tripo 补面原件：{folder / source['key']}\n"
                 f"SHA-256：{source['sha256']}。优先沿用对应的已审核精修副本。\n"
                 f"若本步已登记定尺副本请直接使用。缺少副本时运行 {command} prepare {p['id']} --rev {p['rev']}\n"
-                "从返回的 tripo-working.blend 开始，保留 tripo-source.json 与原始 GLB。\n" + flow_body
+                "从 tripo-working.blend 开始，保留 tripo-source.json 与原始 GLB。\n"
+                "先读 docs/partition.md。Tripo 节点仅作几何来源，重新按颜色、真实接缝与可打印性制定零件表。"
+                "装饰件用完整平背浅槽，隐藏承力接口生成一体 D 榫与配对盲槽。先验证代表接口再处理整套。\n"
+                f"登记工作副本与 partition-plan.json 后，读最新版本运行 {command} partition {p['id']} --rev 最新版本号。"
+                "复杂曲面可另行精修并按文档提交实测报告。不得将局部试件当作整套。\n" + flow_body
             )
         if s["id"] == "model" and not is_fix and step["files"]:
             flow_body = master_check(step)[0]["detail"] + "。先复用已有资产，按缺失环节接续。\n" + flow_body
