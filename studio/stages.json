@@ -1,110 +1,295 @@
 [
   {
     "id": "source",
-    "title": "参考与定尺",
+    "title": "原图",
+    "short": "原图",
+    "action": "整理原图约束",
+    "pass_label": "确认原图，请求生成四视图",
+    "fix_label": "重新核对原图约束",
+    "auto_handoff_next": true,
+    "intent": "source-check",
+    "fix_intent": "source-fix",
+    "handoff_summary": "核对原图与目标高度，整理不可镜像的角色特征约束",
+    "fix_summary": "按补充要求更新原图特征约束，保持原图不变",
+    "milestones": [
+      "15% 核对原图与目标高度",
+      "65% 记录左右与不对称特征",
+      "95% 登记约束摘要"
+    ],
     "skill": "reference-analysis",
-    "brief": "对齐可信视图，记下目标尺寸、姿态和必须保留的特征。",
+    "skills": [
+      "reference-analysis",
+      "multiview-tripo"
+    ],
+    "brief": "只需拖入 1 张角色参考图、定好目标高度，确认后自动进入「多视图」并交给代理生成四视图。",
+    "template": "1. [15%] 读取本步参考原图与项目目标高度（mm，底面归零 Z=0），锁定角色自身左右（正面看时角色左侧在画面右侧）。\n2. [65%] 列出必须严格保留的特征：五官神态、发饰、服装配色、所有不可镜像的不对称细节（徽标/文字/配饰），以及高风险微小结构（约 1 mm 眼高光、细悬空件）。\n3. [95%] 保持原始参考图不变，若需记录约束清单则登记 source-brief.md；完成后立刻停止，等待用户在工作台放行进入「多视图」。",
+    "fix_template": "1. [20%] 按用户补充意见修订角色特征约束与高度说明。\n2. [85%] 保持原始参考图不变，更新并登记 source-brief.md 后停止。",
+    "deliverables": [
+      "保留用户原始参考图（jpg/png/webp），可选附 source-brief.md"
+    ],
+    "stop_rule": "本关只锁定原图约束，严禁生成多视图或 3D 模型，严禁代用户点通过。",
+    "guardrails": [
+      "用户只需提供 1 张参考图；后续四视图必须保持头身比、地平线与配色一致，不对称徽标与文字绝不镜像翻转",
+      "先锁定最终目标高度（mm）与角色自身左右，再做下游拆件与公差；切勿先开槽后整体缩放"
+    ],
     "checks": [
-      "主图与补充视角已标注",
-      "成品高度、单位和推定区域已确认"
+      "参考图与目标高度已确认"
     ],
     "groups": [
       "jpg jpeg png webp glb stl 3mf blend obj"
     ]
   },
   {
-    "id": "model",
-    "title": "造型与修面",
-    "skill": "figurine-modeling",
-    "brief": "保存可编辑母版，用同机位对照检查轮廓和高光。",
+    "id": "views",
+    "title": "多视图",
+    "short": "多视图",
+    "action": "生成标准四视图",
+    "pass_label": "通过多视图，送 Tripo 生成 3D",
+    "fix_label": "修改标记视图",
+    "auto_handoff_next": true,
+    "intent": "views-generate",
+    "fix_intent": "views-fix",
+    "handoff_summary": "根据原图生成正 / 左 / 右 / 背四张标准视图，完成后回到工作台并排检查",
+    "fix_summary": "仅重画做了标记的视图，其他已认可视图保持不变",
+    "milestones": [
+      "15% 读取原图与保留特征",
+      "50% 生成正/左/右/背四视图",
+      "80% 核对方向与不对称细节",
+      "95% 登记四视图"
+    ],
+    "skill": "multiview-tripo",
+    "skills": [
+      "multiview-tripo",
+      "reference-analysis"
+    ],
+    "brief": "与原图并排检查四视图：点击任意视图可放大标红点；有瑕疵只重画标记图，全部通过才解锁 Tripo 建模。",
+    "template": "1. [15%] 读取「已通过 · 原图」与用户填写的「想保留的特征」，确认多视图生成方式（默认 Tripo 图像生成），锁定角色自身左右、头身比、配色与不对称标记。\n2. [50%] 生成 4 张标准视图：\n   - 走 Tripo Studio MCP（先核对当前权限和计费）：测量原图精确 size_bytes → 调用 tripo_create_image_upload_grant 并 HTTP PUT 上传取 object_key → 调用 tripo_generate_multiview_images → 轮询 tripo_get_image_task 并用 tripo_get_image_asset 获取每张图的 result_key 与 download_url。\n   - 走代理内置图像生成（当设置指定或账号为 Basic 档时）：生成纯白/浅灰无阴影背景、自然站姿、双臂微展防粘连、头身比与地平线完全对齐的 4 张正交视角图。\n3. [80%] 【方向核对与强制回传】严格按 result_key 对应方向（01-front、02-left、03-right、04-rear）；**登记候选 ≠ 通过关卡**，即使发现某张视角偏斜、裁边或细节有瑕，也**必须先把 4 张候选图登记回工作台**让用户在「原图并排」中亲眼预览和打红点，并在收尾汇报中如实标出瑕疵，严禁把候选留在 work/ 目录里不登记。\n4. [95%] 将 4 张图按 01-front.png、02-left.png、03-right.png、04-rear.png（兼容 .jpg/.webp 原格式，或转存 .png）通过 flow.py add 登记到本步后立刻停止。",
+    "fix_template": "1. [20%] 读取用户在本步标出的红点坐标与修改意见，锁定受影响的视图文件名；未被标记的视图禁止改动。\n2. [65%] 仅重画被标记的视图，严格对齐原图与其余已认可视图的头身比、地平线、配色与不对称细节。\n3. [95%] 沿用原文件名（如 02-left.png）替换登记，确保工作台可直接「修前修后」滑块比对；提交后立刻停止。",
+    "deliverables": [
+      "01-front.png、02-left.png、03-right.png、04-rear.png（四张等高对齐、背景干净的标准视图）"
+    ],
+    "stop_rule": "提交四视图后立刻停止；严禁在本关提前调用 tripo_multiview_to_model 消耗 3D 积分，须等用户在「原图并排」关卡确认通过。",
+    "guardrails": [
+      "严格按 result_key 映射正/左/右/背方向；登记候选 ≠ 通过关卡，有瑕疵也必须先登记回工作台让用户看图打标，严禁藏在 work/ 不登记",
+      "有标记时只重画被标记的视图；全部通过本关后再花 Tripo 3D 积分进入造型阶段"
+    ],
     "checks": [
-      "可见外壁和造型已确认",
-      "正侧、斜视及易漏部位已复核"
+      "多视图与原图一致已确认"
     ],
     "groups": [
-      "blend glb obj stl",
-      "png jpg jpeg webp"
+      "jpg jpeg png webp"
+    ]
+  },
+  {
+    "id": "model",
+    "title": "造型检查",
+    "short": "造型",
+    "action": "接续 Tripo 建模与补面",
+    "pass_label": "确认母版，进入拆件",
+    "fix_label": "局部修面 / 重出母版",
+    "auto_handoff_next": true,
+    "intent": "model-tripo",
+    "fix_intent": "model-fix",
+    "handoff_summary": "优先复用 Tripo 补面原件，按缺失步骤接续建模、分件和补面，登记原件与对照图。",
+    "fix_summary": "按反馈局部修面（若体形偏差大则回 Tripo 重出母版），不提前拆件",
+    "milestones": [
+      "15% 核对已有原件与视图",
+      "50% Tripo 建模、分件、补面",
+      "80% 核验原件、节点与对照图",
+      "95% 登记原件和对照图"
+    ],
+    "skill": "figurine-modeling",
+    "skills": [
+      "multiview-tripo",
+      "figurine-modeling",
+      "visual-regression"
+    ],
+    "brief": "导入 Tripo 分件并补面后直接导出的 GLB。核对五官、姿态与各节点开口，再确认补面来源。",
+    "template": "1. [15%] 先核对已有 Tripo 资产。已有补面原件直接检查，已分件的资产从补面接续，整模从分件接续。仅在没有可用资产时使用已确认的正/左/右/背视图。缺视图回上一步，缺连接、授权或额度时请用户从 Tripo Studio 导入补面 GLB。禁止用 GPT、本地脚本或 Blender 从零代建角色。\n2. [50%] 新建时按方向上传四视图 → tripo_multiview_to_model → tripo_segment_model → tripo_complete_model。各步等 success 并读取新资产，分件后核对部件目录，全量补面省略 part_names。只从补面成功返回的 model_id 取得原始 GLB。保存任务、资产 ID 和 SHA-256，严禁保存签名链接。\n3. [80%] 在本步登记 Tripo 直接导出的多节点 GLB，保留原始字节。用 flow.py inspect 核对节点、开放边与多面共边，按同机位渲染对照。局部修复只在副本上进行。用户确认补面来源和造型后进入拆件，整组定尺。\n4. [95%] 提交原始 GLB、核对图和必要的工作副本。逐项说明残留缺口，停止等待人工审阅。",
+    "fix_template": "1. [20%] 先判定根因：若体形、头身比、五官神态或整体姿势与原图偏差大，必须回 Tripo 调多视图重出母版，严禁在 Blender 硬拉变形。\n2. [70%] 若体形已获认可、仅需修局部瑕疵（开放边、袖窿穿帮、走线、鼻面条纹、多余独立牙片、共用凸弧面）：在 Blender 副本中仅修标记部位，保持目标毫米总高与未标记区不变，并备份开槽前源外表面。\n3. [95%] 渲染同机位修前修后对比图 fix-compare.png，保留 Tripo 原始 GLB，连同另存的精修副本和源文件摘要登记到本步后停止。",
+    "deliverables": [
+      "一份 Tripo 分件补面后的原始 GLB。若有局部修面，另附精修副本和变换记录",
+      "正、左、右、背对照图与开放边检查结果"
+    ],
+    "stop_rule": "本关只确认造型还原度与外表面质量；严禁提前分色切块、开榫槽或加公差，提交后等待用户在「原图对照」中验收。",
+    "guardrails": [
+      "角色体形与姿势偏差大时回 Tripo 重出。只在原件副本上进行局部修面。",
+      "节点数、文件名与生成器均不能证明补面成功。核对补面结果和逐节点开口后，由用户确认原件。"
+    ],
+    "checks": [
+      "已确认 Tripo 补面原件及造型"
+    ],
+    "groups": [
+      "glb"
     ]
   },
   {
     "id": "split",
-    "title": "分色拆件",
+    "title": "拆件",
+    "short": "拆件",
+    "action": "分色拆件与试配",
+    "pass_label": "通过拆件，请求摆盘与复切",
+    "fix_label": "修改拆件与公差",
+    "auto_handoff_next": true,
+    "intent": "split-build",
+    "fix_intent": "split-fix",
+    "handoff_summary": "按最终目标尺寸完成分色拆件、平背浅槽/D 榫与公差校验，导出装配坐标 STL",
+    "fix_summary": "仅修改标记零件的接缝或公差，其余已通过零件保持不变",
+    "milestones": [
+      "15% 确认目标毫米高并备份源曲面",
+      "45% 按固有色拆件并构造浅槽/D榫",
+      "75% 双端恢复法线并测法向侧隙",
+      "95% 导出封闭 STL、零件表与核对图"
+    ],
     "skill": "color-partition",
-    "brief": "沿分色边界拆出可独立打印的实体，记录零件编号和配合关系。",
+    "skills": [
+      "color-partition",
+      "figurine-assembly"
+    ],
+    "brief": "拖动爆炸滑杆查分色零件、封闭网格与配合，点选任意零件可提修改；全部通过才解锁摆盘。",
+    "template": "1. [15%] 从已确认的 Tripo 补面原件或其审核过的工作副本出发，核对 SHA-256 与节点映射，整组定尺到目标毫米高，保留装配坐标并备份源外表面。已有独立打印件接续只处理现成零件。缺失母版与现成零件时停止，返回造型检查。\n2. [45%] 【逐节点隔离封闭 + 接口选型】在 Blender 中逐一隔离 Tripo 语义节点，焊接 UV 分裂顶点、填补微孔并保留统一装配坐标；按固有色合并或细化独立封闭实体（约 1 mm 微高光柱一体连回底层大件如眼白，虹膜/瞳孔开同轴通孔；确认凹槽阴影非固有色时不盲拆）。外露装饰件（眉、两级徽标、纽扣、眼白、鬓角、整耳）统一做「平背 + 整轮廓平底浅槽」（不滥用散插销）；承力位（头颈、躯干、肩、腕、裤脚、鞋底防转）做隐藏 D 形防转榫（大胶接面共平面封平并留一体榫）；邻件干涉优先调装配顺序与斜入方向。\n3. [75%] 【PLA 0.4 mm 分级侧隙与双端法线】沿相向侧壁局部法向多埋深实测：外露高对比小嵌件 0.10 mm、外露中嵌件 0.15 mm、隐藏承力 D 榫与深槽 0.20 mm，槽底留 0.40–0.52 mm 轴向余量。开槽后对嵌件与承载外壳双端恢复外表面逐角法线，完成「空槽 + 装回」正视及左右斜视检查（无槽壁外露与三角亮斑），确保每件 STL 封闭流形（0 未配对边、0 退化面）。\n4. [95%] 导出统一装配坐标二进制 STL（建议 01-颜色-件名.stl）、零件与公差清单 parts.csv 及爆炸/斜视核对图 split-check.png，登记到本步后立刻停止。",
+    "fix_template": "1. [20%] 仅针对用户标记的零件、接缝或公差做单变量修改，未受影响零件的几何与文件名保持逐字节不变。\n2. [70%] 在最终目标毫米尺寸下重测局部法向单边侧隙与轴向余量，重新执行嵌件与承载外壳双端外表面法线恢复，复核全部受影响 STL 为 0 未配对边、0 退化面。\n3. [95%] 仅替换受影响的同名 STL，同步更新 parts.csv 与局部修前修后斜视对比图，登记后停止。",
+    "deliverables": [
+      "统一装配坐标的封闭二进制分色 STL 套装（全部 0 未配对边、0 退化面）",
+      "parts.csv（件号、颜色、角色左右、配对件、装入方向、实测单边侧隙）与 split-check.png"
+    ],
+    "stop_rule": "本关只交付装配坐标 STL 与零件表；严禁越界合并多盘 3MF 或编写说明书。",
+    "guardrails": [
+      "只从审核过的 Tripo 补面原件及其副本拆件。已有零件单独接续时只修已有件。禁止本地重建角色。",
+      "只在最终目标毫米尺寸下构造配合段；装饰件统一平背 + 轮廓平底浅槽，默认不加独立插销，微高光连回底层大件",
+      "PLA 侧隙参考：外露小件 0.10 / 中件 0.15 / 隐藏结构榫 0.20 mm；开槽后双端恢复法线并查空槽与斜视露壁"
+    ],
     "checks": [
-      "封闭性、尺寸与实体数已复核",
-      "分色线、装入口和剩余壁厚已检查"
+      "分色拆件与装配配合已确认"
     ],
     "groups": [
-      "stl 3mf",
-      "csv json"
-    ]
-  },
-  {
-    "id": "fit",
-    "title": "装配试配",
-    "skill": "figurine-assembly",
-    "brief": "分别验证到位、装入行程和试件配合，保留原有展示面。",
-    "checks": [
-      "各配合面在目标尺寸下复测",
-      "已检查装入顺序、干涉和外露缝隙"
-    ],
-    "groups": [
-      "md json csv pdf"
+      "stl 3mf blend"
     ]
   },
   {
     "id": "layout",
-    "title": "摆盘与导出",
+    "title": "摆盘",
+    "short": "摆盘",
+    "action": "分色摆盘与复切",
+    "pass_label": "通过摆盘，进入实打验收",
+    "fix_label": "调整摆盘与复切",
+    "auto_handoff_next": false,
+    "intent": "layout-plate",
+    "fix_intent": "layout-fix",
+    "handoff_summary": "按外观优先规则分色摆盘并用 Bambu Studio 逐盘复切，提交 3MF 与复切报告",
+    "fix_summary": "仅调整指定盘的摆向、Z 缝、层高或间距，并重新逐盘复切",
+    "milestones": [
+      "15% 按色分盘与外观摆向规划",
+      "50% 核对首层净距并导出唯一 3MF",
+      "85% Bambu Studio 逐盘复切校验",
+      "95% 登记 3MF 与 slices.json"
+    ],
     "skill": "figurine-print-planner",
-    "brief": "平衡着床稳定性、支撑、层纹与接缝，保留手工摆盘基准。",
+    "skills": [
+      "figurine-print-planner",
+      "figurine-export",
+      "fdm-print-validation"
+    ],
+    "brief": "逐盘核对分色、朝向、Z 缝与 Bambu Studio 复切报告；单份 3MF 与复切校验全部通过才解锁实打。",
+    "template": "1. [15%] 读取「已通过 · 拆件」STL 与 parts.csv，按耗材颜色合并单色盘（单盘零换料）；若已有用户验证过的手摆基准则严格保留。正脸等大展示面用倾角压低缓坡台阶（目标 < 1%）；眼件/细圆顶用 0.08 mm 细层高；单面外露件将 Z 缝藏到背面/贴合面；带底纹鞋底长侧边立放加 brim。\n2. [50%] 【强制间距自检】核对同盘全部零件（含组合体子件）XY 投影与首层实体净距 ≥ 2–4 mm（0 警告也不能省）；导出唯一带盘号工程 layout.3mf。\n3. [85%] 保留原摆向运行命令行逐盘复切：python -X utf8 flow.py slice \"<3mf路径>\" --studio \"<bambu-studio路径>\" --out \"<输出目录>\" 生成 slices.json，核对 source_sha256 与 3MF 一致、盘号齐全、每盘 moves > 0、细柱连续挤出与原始告警。\n4. [95%] 将唯一一份 layout.3mf 与匹配的 slices.json 登记到本步后立刻停止。",
+    "fix_template": "1. [25%] 仅调整用户指出的盘号、零件摆向、Z 缝、层高、支撑或间距，未提及盘保持摆向与工艺不变。\n2. [75%] 复核修改盘同盘 XY 与首层净距 ≥ 2–4 mm，导出唯一 3MF 并重新逐盘复切生成匹配的 slices.json。\n3. [95%] 登记更新后的唯一 3MF 与新 slices.json 后停止。",
+    "deliverables": [
+      "唯一一份带盘号的 Bambu Studio 工程（layout.3mf）",
+      "与该 3MF SHA-256 及全部盘号严格匹配的复切报告（slices.json）"
+    ],
+    "stop_rule": "严禁自动下发打印任务，也不提前编排说明书；提交 3MF 与 slices.json 后等待用户复查去真机实打。",
+    "guardrails": [
+      "保留验证过的手摆基准；正脸试倾角降缓坡、纹理鞋底长侧边立放加 brim、单面外露件背面藏 Z 缝",
+      "即使切片 0 警告也须核对同盘零件 XY 与首层实体净距（≥ 2–4 mm），并附与 3MF 一致的 slices.json 复切报告"
+    ],
     "checks": [
-      "按实际颜色、喷嘴和机器回读",
-      "首层、装配后可见面和盘内间距已检查"
+      "摆盘朝向、间距与复切结果已确认"
     ],
     "groups": [
-      "3mf"
-    ]
-  },
-  {
-    "id": "slice",
-    "title": "逐盘复切",
-    "skill": "fdm-print-validation",
-    "brief": "从本版 3MF 逐盘生成刀路。复核告警、外墙起点和支撑接触。",
-    "checks": [
-      "全部盘号和有效挤出已核对",
-      "警告、Z 缝与支撑已人工复看"
-    ],
-    "groups": [
+      "3mf",
       "json"
     ]
   },
   {
     "id": "print",
-    "title": "实打验证",
+    "title": "实打",
+    "short": "实打",
+    "action": "按实打反馈局部返工",
+    "pass_label": "通过实打，请求生成拼装指南",
+    "fix_label": "按实打反馈局部返工",
+    "auto_handoff_next": true,
+    "intent": "print-diagnose",
+    "fix_intent": "print-diagnose",
+    "handoff_summary": "根据实拍图与干装反馈排查根因，只对问题接口输出最小局部返工方案",
+    "fix_summary": "按最新实拍与干装反馈排查根因并给出单接口返工方案，无关盘不动",
+    "milestones": [
+      "25% 审阅实拍与干装反馈",
+      "65% 区分坐底/象脚与均匀公差根因",
+      "95% 登记实打诊断与局部返工记录"
+    ],
     "skill": "physical-proof",
-    "brief": "记录实际工艺与干装结果，检查色缝、止挡、站稳和表面。",
+    "skills": [
+      "physical-proof"
+    ],
+    "brief": "上传实物干装实拍图验收松紧与站姿；有问题直接写反馈局部返工，没问题才解锁拼装指南。",
+    "template": "1. [25%] 审阅用户上传的实物实拍图与干装反馈，逐接口记录实物现象（与数字测值分开写）。\n2. [65%] 【先查因、再微调】色缝偏宽或装不进时，先排除未坐到底（高光柱顶住、支撑残料、首层象脚或偏心）再判断整圈均匀松紧；仅对确需调整的接口提出单变量公差微调（必要时出局部试装小样），明确改几何回「拆件」换单个/成对 STL、仅改摆向回「摆盘」单盘复切，确保其余盘逐字节不变。\n3. [95%] 将根因诊断与最小返工范围写入 proof-report.md 登记后立刻停止。",
+    "fix_template": "1. [25%] 对照最新实拍与干装反馈定位受影响接口，排除坐底顶卡与象脚外扩。\n2. [70%] 给出单变量公差调整或局部试装方案，保持无关零件与盘完全不动。\n3. [95%] 更新 proof-report.md 并登记后停止。",
+    "deliverables": [
+      "实物干装实拍图（用户上传）与实打根因记录（proof-report.md）"
+    ],
+    "stop_rule": "严禁擅自改动未受影响的零件或盘，也不代替用户判定实物合格。",
+    "guardrails": [
+      "清残料后先无胶干装；色缝偏宽先查是否坐到底、是否整圈均匀，排除顶卡或象脚后再单接口调侧隙",
+      "局部返工只替换受影响的单个/成对 STL 并保持手摆局部坐标，只复切受影响盘"
+    ],
     "checks": [
-      "实物来自本轮工程",
-      "已干装并确认各接口与站姿"
+      "实物干装与站姿已确认"
     ],
     "groups": [
-      "jpg jpeg png webp",
-      "md json csv txt"
+      "jpg jpeg png webp"
     ]
   },
   {
     "id": "guide",
-    "title": "拼装与发布",
+    "title": "发布",
+    "short": "发布",
+    "action": "生成拼装指南与交付包",
+    "pass_label": "通过终检，设为完成",
+    "fix_label": "修改拼装指南",
+    "auto_handoff_next": false,
+    "intent": "guide-build",
+    "fix_intent": "guide-fix",
+    "handoff_summary": "从冻结定版 3MF 生成按盘找件表 CSV 与高清 A4 中文拼装指南 PDF",
+    "fix_summary": "按意见修改拼装指南图文或找件表排版，冻结定版 3MF 几何不动",
+    "milestones": [
+      "20% 展开冻结定版 3MF 生成找件表",
+      "55% 同坐标渲染封面与关键分解图",
+      "85% 排版高清 A4 中文拼装指南 PDF",
+      "95% 核对一致并登记 PDF 与 CSV"
+    ],
     "skill": "figurine-assembly-guide",
-    "brief": "从定版工程重建找件表、拼装图与发布资料。",
+    "skills": [
+      "figurine-assembly-guide",
+      "figurine-export"
+    ],
+    "brief": "按定版 3MF 与实拍生成高清 A4 拼装指南 PDF 与找件表 CSV；文件齐全后完成定版。",
+    "template": "1. [20%] 【单一真相源】仅以冻结的「已通过 · 摆盘」定版 3MF 展开组合体与实例，核对精确总件数与盘号，生成按盘找件表 bom.csv（严禁混入中途否决的旧插销、旧件号或旧盘号）。\n2. [55%] 按定版 3MF 装配坐标复原可编辑场景，统一高分渲染封面与关键步骤分解图（重点放大多层眼、两级徽标、斜入耳/鬓角与承力 D 榫方向），结合「已通过 · 实打」实拍图组织拼装顺序。\n3. [85%] 排版高清 A4 中文拼装指南 assembly-guide.pdf（成品参数、分色找件表、按装入顺序编号的图解步骤、无胶干装与点胶提醒）。\n4. [95%] 如需封装最终发布 3MF 副本，写入封面与指南后逐项核对网格、摆向与工艺与定版原件完全一致；将 assembly-guide.pdf 与 bom.csv 登记到本步后立刻停止。",
+    "fix_template": "1. [25%] 仅按用户反馈调整拼装指南文字、步骤顺序、局部放大图或找件表排版，严禁修改冻结定版 3MF 的几何与切片参数。\n2. [85%] 复核页码、图号、零件总数与定版 3MF 100% 一致后，替换提交 assembly-guide.pdf 与 bom.csv 后停止。",
+    "deliverables": [
+      "高清 A4 拼装指南（assembly-guide.pdf）",
+      "与冻结定版 3MF 逐件一致的按盘找件表（bom.csv）"
+    ],
+    "stop_rule": "严禁自动公开发布或上传外部平台；提交最终 PDF 与 CSV 后等待用户终检设为完成。",
+    "guardrails": [
+      "仅以冻结的实打定版 3MF 展开组合体生成找件表与分解图，不混入中途否决的旧插销或旧件号",
+      "必须提交最终 PDF 拼装指南与 CSV 找件表才能通过终检完成定版"
+    ],
     "checks": [
-      "编号、左右、分盘和装入顺序一致",
-      "PDF 逐页检查，交付工程与定版一致"
+      "拼装指南与交付文件已确认"
     ],
     "groups": [
       "pdf",
-      "csv json"
+      "csv"
     ]
   }
 ]

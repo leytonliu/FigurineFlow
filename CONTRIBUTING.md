@@ -14,4 +14,4 @@ python flow.py --data work/review serve
 
 ## 浏览器联调
 
-可选测试需要 Node.js、Playwright 和 Chromium。已安装 Playwright 时运行 `node tests/browser.cjs`，或从本机提供 `CHROME` 可执行文件路径与 `PYTHON` 命令。脚本会在 `work/` 下创建隔离项目，启动随机端口服务，检查八步操作、返工对照、归档和窄屏。测试使用合成盘表、报告与占位文件，仅验证软件流程。若要同时验证真实平切，在运行 Python 测试前设 `FIGURINEFLOW_TEST_BLENDER=1`，并确保 Blender 可用。
+可选测试需要 Node.js、Playwright 和 Chromium。已安装 Playwright 时运行 `node tests/browser.cjs`，或从本机提供 `CHROME` 可执行文件路径与 `PYTHON` 命令。脚本会在 `work/` 下创建隔离项目，启动随机端口服务，检查七步操作、返工对照、归档和窄屏。测试使用合成盘表、报告与占位文件，仅验证软件流程。若要同时验证真实平切，在运行 Python 测试前设 `FIGURINEFLOW_TEST_BLENDER=1`，并确保 Blender 可用。

@@ -14,7 +14,16 @@ import {
   mesh,
   pic,
 } from "./ui.js";
-import { reset, mark, grid, renderModel, compare, photo } from "./stage.js";
+import {
+  reset,
+  mark,
+  grid,
+  renderModel,
+  compareModel,
+  comparePhoto,
+  compare,
+  photo,
+} from "./stage.js";
 import { plates } from "./plates.js";
 export function versionPicker(ctx, current, all) {
   const p = current.project;
@@ -28,7 +37,7 @@ export function versionPicker(ctx, current, all) {
       (b.onclick = async () => {
         const data = await api("/project/" + p.id + "/" + b.dataset.rev);
         d.close();
-        ctx.edit(data, Math.min(data.project.index, 7), all);
+        ctx.edit(data, Math.min(data.project.index, ctx.stages.length - 1), all);
       }),
   );
 }
@@ -79,19 +88,55 @@ export function rework(ctx, p, i) {
     ctx.edit(data);
   };
 }
-export function handoff(data, agent) {
+export function handoff(data, agent, imageGen, stageMeta) {
+  const p = data.project;
+  const idx = p.index;
+  const step = p.steps[idx]?.id;
+  const isFix = data.is_fix;
+  let baseText = data.handoff || data.prompt;
+  if (imageGen && (step === "source" || step === "views") && !baseText.includes("多视图生成方式")) {
+    const lines = baseText.split("\n");
+    const insertAt = Math.min(3, lines.length);
+    lines.splice(insertAt, 0, `多视图生成方式：${imageGen}`);
+    baseText = lines.join("\n");
+  }
+  const titleText = isFix
+    ? `请求${stageMeta?.fix_label || stageMeta?.title || "修改本关"}？`
+    : `请求${stageMeta?.action || stageMeta?.title || "处理本关"}？`;
+  const summary = isFix
+    ? stageMeta?.fix_summary || "仅按标记和意见修改本关，其余文件保持不变。"
+    : stageMeta?.handoff_summary || `复制到 ${agent} 发送即可，完成后新文件自动同步到工作台。`;
+  const prevTitle = idx > 0 && !isFix ? p.steps[idx - 1]?.id : null;
+  const stepNames = {
+    source: "原图",
+    views: "多视图",
+    model: "造型检查",
+    split: "拆件",
+    layout: "摆盘",
+    print: "实打",
+    guide: "发布",
+  };
+  const fromLabel = isFix ? stageMeta?.title || step : stepNames[prevTitle] || stageMeta?.title || step;
+  const toLabel = stageMeta?.title || step;
   const d = modal(
-    "交给 " + agent,
-    `<p>在本地仓库打开 ${esc(agent)}，把下方任务发给它。含本机文件路径，请勿公开分享。</p><textarea id="prompt" rows="14" spellcheck="false">${esc(data.prompt)}</textarea><footer>${btn("saveText", "download", "保存任务", "secondary")}${btn("copyTask", "copy", "复制任务", "primary")}</footer>`,
-    "wide-dialog",
+    titleText,
+    `<div class="handoff-flow"><span class="hf-node">${esc(fromLabel)}</span><i class="hf-arrow">${icon(isFix ? "reset" : "arrow", 16)}</i><span class="hf-node active">${esc(toLabel)}</span></div>
+ <p class="handoff-summary">${esc(summary)}</p>
+ <details class="prompt-drawer"><summary>查看或编辑请求文本</summary><textarea id="prompt" rows="9" spellcheck="false">${esc(baseText)}</textarea><div class="flex prompt-actions">${btn("resetPrompt", "reset", "恢复原样", "subtle")}${btn("saveText", "download", "存为文本", "subtle push")}</div></details>
+ <footer>${btn("cancelTask", "close", "取消", "secondary")}${btn("copyTask", "copy", `复制给 ${agent}`, "primary")}</footer>`,
   );
+  $("cancelTask").onclick = () => d.close();
+  $("resetPrompt").onclick = () => {
+    $("prompt").value = baseText;
+  };
   $("saveText").onclick = () => saveBlob($("prompt").value, "task.md");
   $("copyTask").onclick = async () => {
     try {
       await navigator.clipboard.writeText($("prompt").value);
       d.close();
-      toast("已复制，请在 " + agent + " 中发送");
+      toast(`已复制极简任务，粘贴到 ${agent} 发送即可自动接单`);
     } catch {
+      d.querySelector(".prompt-drawer").open = true;
       $("prompt").select();
       toast("已选中任务，请按 Ctrl / ⌘ + C 复制");
     }
@@ -109,18 +154,26 @@ export function projectFiles(p, stages) {
 export function canvas(p, i, focus, change, editable, before) {
   const box = $("box"),
     controls = $("modes");
+  const stId = p.steps[i]?.id;
   const steps = p.steps.slice(0, i + 1),
     files = steps.flatMap((s) => s.files);
   const photos = files.filter(pic),
-    models =
+    refs = (p.steps.find((s) => s.id === "source")?.files || []).filter(pic),
+    viewPics = (p.steps.find((s) => s.id === "views")?.files || []).filter(pic),
+    checkRefs = [...refs, ...viewPics],
+    candidates =
       steps
         .slice()
         .reverse()
         .find((s) => s.files.some(mesh))
         ?.files.filter(mesh) || [];
+  // Do not superimpose a pristine GLB and its scaled or edited working copies.
+  const original = candidates.find((f) => f.stats?.tripo_parts);
+  const models = original ? [original] : candidates;
   let active = photos.at(-1);
   const plan = files.filter((f) => /\.3mf$/i.test(f.name)).at(-1);
-  const report = steps[5]?.files.filter((f) => /\.json$/i.test(f.name)).at(-1);
+  const layoutStep = p.steps.find((s) => s.id === "layout");
+  const report = (layoutStep?.files || []).filter((f) => /\.json$/i.test(f.name)).at(-1);
   const modes = [];
   function add(name, ico, handler, on) {
     if (on) modes.push({ name, ico, handler });
@@ -142,12 +195,23 @@ export function canvas(p, i, focus, change, editable, before) {
         ]
       : [];
   });
+  add(
+    "原图并排",
+    "layers",
+    () => comparePhoto(box, p, refs, viewPics, focus, change, editable),
+    stId === "views" && refs.length && viewPics.length,
+  );
+  add(
+    "原图对照",
+    "layers",
+    () => compareModel(box, p, checkRefs, models),
+    checkRefs.length && models.length,
+  );
   add("拼装", "cube", () => renderModel(box, p, models), models.length);
   add("原件", "history", () => renderModel(box, p, prevModels), prevModels.length);
   add("修前修后", "history", () => compare(box, p, revised), revised.length);
   add("分盘", "layers", () => plate(plan), plan);
   add("图片", "image", showPhoto, active);
-  add("标注", "pin", () => mark(box, p, active, focus, change), active && editable);
   add("对照", "layers", () => compare(box, p, photos), photos.length > 1);
   add("相册", "home", () => grid(box, p, photos), photos.length > 1);
   function activate(name) {
@@ -176,10 +240,20 @@ export function canvas(p, i, focus, change, editable, before) {
     $("picture").value = photos.length - 1;
     $("picture").onchange = (e) => {
       active = photos[e.target.value];
-      open(controls.querySelector(".active")?.textContent === "标注" ? "标注" : "图片");
+      open("图片");
     };
   }
-  open(i === 4 || i === 5 ? "分盘" : i === 0 || i >= 6 ? "图片" : "拼装");
+  open(
+    stId === "layout"
+      ? "分盘"
+      : stId === "model" && checkRefs.length && models.length
+        ? "原图对照"
+        : stId === "views" && refs.length && viewPics.length
+          ? "原图并排"
+          : stId === "source" || stId === "views" || stId === "print" || stId === "guide"
+            ? "图片"
+            : "拼装",
+  );
   const showModel = (f) => {
     box.dataset.cutting = "";
     activate("");

@@ -143,6 +143,36 @@ class TaskTests(unittest.TestCase):
         self.p = self.ws.update(self.p, "briefing", note="resume")
         self.assertEqual(self.cli("add", str(ROOT / "examples/bud/parts.csv")).returncode, 0)
 
+    def test_begin_command_bootstraps_progress_and_short_handoff(self):
+        handoff = self.ws.handoff_prompt(self.p, "Tripo 图像生成")
+        self.assertIn("【FigurineFlow】", handoff)
+        self.assertIn("（model-tripo）", handoff)
+        self.assertIn(f"begin {self.pid} --rev 1", handoff)
+        self.assertLess(len(handoff.splitlines()), 14)
+        started = self.cli("begin")
+        self.assertEqual(started.returncode, 0, started.stderr)
+        self.assertIn("【标准执行流程】", started.stdout)
+        self.assertIn("【本步必须交付与过关标准】", started.stdout)
+        self.assertEqual(task.progress(self.ws, self.pid)["percent"], 5)
+        self.p = self.ws.update(self.p, "note", note="changed")
+        stale = subprocess.run(
+            [
+                sys.executable,
+                "-X",
+                "utf8",
+                str(ROOT / "flow.py"),
+                "--data",
+                str(self.ws.path),
+                "begin",
+                self.pid,
+                "--rev",
+                "1",
+            ],
+            capture_output=True,
+            encoding="utf8",
+        )
+        self.assertNotEqual(stale.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

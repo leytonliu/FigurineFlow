@@ -36,13 +36,13 @@ function saveRecord(node, upload, create) {
 }
 
 function meshTool(node, { p, index, fields, change, run, showCut, showModel, tools }) {
-  const cut = index === 2;
+  const cut = p.steps[index]?.id === "split";
   const layers = p.steps.slice(0, index + 1).reverse();
   const options = layers
     .map((step, i) => {
       const files = step.files.filter((f) => f.key.endsWith(".stl") && f.stats?.bounds);
       if (!files.length) return "";
-      const stage = i === 0 ? "本阶段" : index - i === 1 ? "造型与修面" : "参考与定尺";
+      const stage = i === 0 ? "本阶段" : step.id === "model" ? "造型" : "上游步骤";
       return `<optgroup label="${stage}">${files
         .map((f) => `<option value="${esc(f.key)}">${esc(f.name)}</option>`)
         .join("")}</optgroup>`;
@@ -183,24 +183,36 @@ function fitTool(node, { p, fields, change, upload }) {
     ${input("配合部位", "例如 左肩与手臂")}
     <div class="lt-row">${input("孔径 (mm)", "内径", true)}${input("件径 (mm)", "外径", true)}</div>
     <div class="lt-reading"><span>单边</span><output aria-live="polite"></output></div>
-    <small>同心圆孔按直径差的一半计算。异形槽请沿轮廓法线实测。</small>
+    <small class="lt-tier"></small>
+    <small>同心圆孔按直径差的一半计算；异形槽与 D 形平边请沿局部法向实测。PLA 试验起步：外露小件 0.10 / 中件 0.15 / 隐藏结构榫 0.20 mm（按实物干装校准）。</small>
     <label>数据来源<select name="数据来源"><option>设计尺寸</option><option>网格测量</option><option>打印实测</option></select></label>
     <details><summary>装入与试配记录</summary>${input("装入方向", "例如 从外向内")}
-    ${input("轴向余量 (mm)", "可选", true)}${input("试配记录", "止挡、干涉或外露缝隙")}</details>
+    ${input("轴向余量 (mm)", "可选", true)}${input("试配记录", "坐底、止挡、干涉或外露缝隙")}</details>
     ${recordActions("登记 CSV")}<small role="alert"></small>`;
   const origin = node.querySelector("select");
   if (fields[origin.name]) origin.value = fields[origin.name];
   const [part, hole, piece] = node.querySelectorAll("input");
   const output = node.querySelector("output");
+  const tier = node.querySelector(".lt-tier");
   const gap = () => {
     const a = hole.valueAsNumber,
       b = piece.valueAsNumber;
     return a > 0 && b > 0 ? Number(((a - b) / 2).toPrecision(10)) : NaN;
   };
+  const band = (n) => {
+    if (!Number.isFinite(n)) return "";
+    if (n < 0) return "参考分档 · 干涉，无法直接装入";
+    if (n < 0.08) return "参考分档 · 极紧（< 0.08 mm），仅在已确认坐底偏松时单接口试打";
+    if (n <= 0.125) return "参考分档 · 外露小嵌件档（PLA 参考 0.10 mm，细缝优先）";
+    if (n <= 0.175) return "参考分档 · 外露中嵌件档（PLA 参考 0.15 mm，平衡细缝与装入）";
+    if (n <= 0.24) return "参考分档 · 隐藏结构榫档（PLA 参考 0.20 mm，需插到底与抗晃）";
+    return "参考分档 · 偏松（> 0.24 mm），核对是否受整体缩放带大";
+  };
   function update() {
     const n = gap();
     output.textContent = Number.isFinite(n) ? number(n) + " mm" + (n < 0 ? " · 干涉" : "") : "— mm";
     output.classList.toggle("lt-negative", n < 0);
+    tier.textContent = band(n);
     node.querySelector("[role=alert]").textContent = "";
   }
   for (const el of node.querySelectorAll("input,select"))
@@ -232,37 +244,38 @@ function fitTool(node, { p, fields, change, upload }) {
 }
 
 function sliceTool(node, { p, tools, run }) {
-  const files = p.steps[Math.max(4, p.start)].files.filter((f) => f.key.endsWith(".3mf"));
+  const step = p.steps.find((s) => s.id === "layout");
+  const files = (step?.files || []).filter((f) => f.key.endsWith(".3mf"));
   const file = files.length === 1 ? files[0] : null;
   const count = file?.stats?.plates?.length;
   node.innerHTML = `${heading("layers", "Bambu Studio 逐盘复切")}
-    <small>${count ? esc(file.name) + " · " + count + " 盘" : "请保留一个带盘号的 3MF 工程。"}</small>
+    <small>${count ? esc(file.name) + " · " + count + " 盘" : "请先添加带盘号的 3MF 工程。"}</small>
     ${action("run", "play", "开始复切")}
-    <small>${tools.studio ? "保留原摆放和朝向，生成刀路核对报告。" : "未检测到 Bambu Studio，请先配置本机程序。"}</small>
+    <small>${tools.studio ? "保留原摆向逐盘出刀路并回填本页。" : "未检测到 Bambu Studio，请先在设置中配置。"}</small>
     <small role="alert"></small>`;
   wire(node, "run", () => run({ kind: "slice" })).disabled = !tools.studio || !count;
 }
 
-function proofTool(node, { p, fields, upload }) {
-  node.innerHTML = `${heading("file", "实打记录")}${recordActions("登记 Markdown")}
-    <small>从本阶段填写的参数生成。实拍需另行添加。</small><small role="alert"></small>`;
+function proofTool(node, { p, upload, note }) {
+  node.innerHTML = `${heading("file", "导出实打记录")}${recordActions("登记 Markdown")}
+    <small>把当前输入的需求/反馈与本步实拍一起存为 Markdown。</small><small role="alert"></small>`;
   saveRecord(node, upload, () => {
-    const keys = ["设备与材料", "层高与喷嘴", "干装结果", "表面及站姿"];
-    if (!keys.some((k) => fields[k]?.trim())) throw Error("请先填写实打参数或干装结果。");
-    const source = p.steps
-      .slice(4, 6)
-      .flatMap((s) => s.files)
-      .find((f) => f.key.endsWith(".3mf"));
-    const photos = p.steps[6].files.filter(pic);
-    const block = (v) => "    " + (v?.trim() || "未记录").replace(/\r\n?|\n/g, "\n    ");
+    const printStep = p.steps.find((s) => s.id === "print");
+    const layoutStep = p.steps.find((s) => s.id === "layout");
+    const body = (note?.() || printStep?.note || "").trim();
+    const photos = (printStep?.files || []).filter(pic);
+    if (!body && !photos.length) throw Error("请先写下干装反馈或添加实拍图。");
+    const source = (layoutStep?.files || []).find((f) => f.key.endsWith(".3mf"));
+    const block = (v) => "    " + (v || "未记录").replace(/\r\n?|\n/g, "\n    ");
     const lines = [
       "# 实打记录",
       block(p.title),
       `项目版本 r${p.rev} · 目标高度 ${p.height} mm`,
-      "## 本版关联工程",
+      "## 关联打印工程",
       source ? block(source.name + "\nSHA-256 " + source.sha256) : "未登记",
-      ...keys.flatMap((k) => ["## " + k, block(fields[k])]),
-      "## 本阶段图片",
+      "## 干装与实拍反馈",
+      block(body),
+      "## 实拍图片",
       photos.length ? block(photos.map((f) => f.name).join("\n")) : "未登记",
     ];
     return {
@@ -273,14 +286,33 @@ function proofTool(node, { p, fields, upload }) {
   });
 }
 
+function prepareTool(node, { p, tools, index, run }) {
+  const ready = p.steps[index].files.some((f) => /^tripo-(working\.blend|source\.json)$/i.test(f.name));
+  node.innerHTML =
+    heading("cube", "Tripo 整组定尺") +
+    `<small>从已确认的补面原件等比定尺至 ${esc(p.height)} mm，保留各节点的装配位置。</small>` +
+    (ready ? "<small>本步已有定尺文件，请核对工作副本与来源记录。</small>"
+      : tools.blender ? action("prepare", "expand", "生成 Blender 工作副本")
+      : "<small>请安装 Blender 或设置 FIGURINEFLOW_BLENDER。</small>") +
+    '<small role="alert"></small>';
+  if (!ready && tools.blender) wire(node, "prepare", () => run({ kind: "prepare" }));
+}
+
 export function stageTools(node, options) {
-  node.replaceChildren();
-  const render = { 1: meshTool, 2: meshTool, 3: fitTool, 5: sliceTool, 6: proofTool }[
-    options.index
-  ];
-  if (!render || options.p.archived || options.p.index !== options.index) return;
-  const section = document.createElement("section");
-  section.className = "local-tools";
-  node.append(section);
-  render(section, options);
+  const id = options.p.steps[options.index]?.id;
+  const master = options.p.steps.find((s) => s.id === "model");
+  const hasSTL = options.p.steps[options.index]?.files.some((f) => f.key.endsWith(".stl"));
+  const renders = {
+    model: hasSTL ? [meshTool] : [],
+    split: master?.tripo_sha256 ? [prepareTool, ...(hasSTL ? [meshTool, fitTool] : [])] : [meshTool, fitTool],
+    layout: [sliceTool],
+    print: [proofTool],
+  }[id];
+  if (!renders || options.p.archived || options.p.index !== options.index) return;
+  for (const render of renders) {
+    const section = document.createElement("section");
+    section.className = "local-tools";
+    node.append(section);
+    render(section, options);
+  }
 }

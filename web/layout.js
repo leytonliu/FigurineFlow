@@ -315,10 +315,11 @@ function planner({ p, fields, change, upload }, files, manual) {
 
 export function layout(node, options) {
   const { p, index } = options;
-  if (index !== 4 || p.index !== 4 || p.archived) return;
-  const parts = p.steps[2].files.filter((f) => /\.stl$/i.test(f.name) && f.stats?.bounds);
+  if (p.steps[index]?.id !== "layout" || p.index !== index || p.archived) return;
+  const split = p.steps.find((s) => s.id === "split");
+  const parts = (split?.files || []).filter((f) => /\.stl$/i.test(f.name) && f.stats?.bounds);
   if (!parts.length) return;
-  const manual = p.steps[4].files.some((f) => /\.3mf$/i.test(f.name));
+  const manual = p.steps[index].files.some((f) => /\.3mf$/i.test(f.name));
   const open = document.createElement("button");
   open.type = "button";
   open.className = "secondary wide bp-open";

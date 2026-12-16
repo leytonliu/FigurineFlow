@@ -1,4 +1,4 @@
-// Optional eight-stage UI smoke test. The plate/report pair are deliberately synthetic.
+// Optional seven-stage UI smoke test. The plate/report pair are deliberately synthetic.
 const { chromium } = require("playwright");
 const { spawn, execFileSync } = require("node:child_process");
 const { once } = require("node:events");
@@ -16,10 +16,12 @@ const fixture = execFileSync(python, [
   `import sys,json,base64
 sys.path.insert(0,'tests')
 import test_flow as helpers
+from test_tripo import sample_glb
 src=helpers.package()
-print(json.dumps([base64.b64encode(src).decode(),helpers.simulated_report(src)]))`,
+print(json.dumps([base64.b64encode(src).decode(),helpers.simulated_report(src),
+                  base64.b64encode(sample_glb()).decode(),base64.b64encode(sample_glb(sizes=(3,3))).decode()]))`,
 ]);
-const [encoded, report] = JSON.parse(fixture);
+const [encoded, report, completed, segmented] = JSON.parse(fixture);
 const server = spawn(
   python,
   ["-X", "utf8", "flow.py", "--data", dir, "serve", "--no-browser", "--port", "0"],
@@ -59,11 +61,14 @@ const start = async () => {
   const stage = (n) => loc(`nav [data-i="${n}"].active`).waitFor();
   const approve = async (n) => {
     assert.equal(await p.locator(".needs").count(), 0);
-    await fill("#note", "Test fixture only");
-    for (const check of await p.locator("[data-check]").all()) await check.check();
     await click("#approve");
-    if (n < 7) await stage(n + 1);
+    if (n < 6) await stage(n + 1);
     else await loc("#resume").waitFor();
+    if ([0, 1, 2, 3, 5].includes(n)) {
+      await loc("#cancelTask").waitFor();
+      assert.match(await loc("#prompt").inputValue(), /flow.py .*begin /);
+      await click("#cancelTask");
+    }
     console.log("stage", n + 1, "ok");
   };
   try {
@@ -71,7 +76,7 @@ const start = async () => {
     await click("#spinRight");
     assert.equal(await loc("#degrees").innerText(), "350°");
     await click("#open");
-    await click("nav [data-i='5']");
+    await click("nav [data-i='4']");
     await loc(".tray-art").waitFor();
     await click("#back");
     await click("#create");
@@ -82,13 +87,7 @@ const start = async () => {
     await fill("[name=title]", "Flow smoke");
     await click("#begin button");
     await stage(0);
-    await click("#mode1");
-    await loc(".markup img").click();
-    await click("#task");
-    await loc("#prompt").waitFor();
-    assert.match(await loc("#prompt").inputValue(), /%/);
-    await click("#close");
-    await click("#mode2");
+    await p.locator("#modes button").filter({ hasText: "对照" }).click();
     await loc(".pair").waitFor();
     await click("#redo");
     await click("[name=target]");
@@ -103,43 +102,49 @@ const start = async () => {
       2,
     );
     await approve(0);
-    await attach(["examples/bud/01-cream.stl"]);
-    await click("[data-op=run]");
-    await loc(".activity.done").waitFor();
-    await loc(".v-info").waitFor();
-    assert.match(await loc(".v-info").innerText(), /180 mm/);
-    await click("#capture");
-    await p.locator("#inspector > .files .file").nth(1).waitFor();
+    await attach(["examples/mario/views.webp"]);
+    await loc(".ref-pane, .pair, .views-compare, #box img").waitFor();
     await approve(1);
+    await attach([file("split.glb", Buffer.from(segmented, "base64"))]);
+    assert.ok(await loc("#approve").isDisabled());
+    await click("#remove0");
+    await loc("#remove0").waitFor({ state: "detached" });
+    await attach([file("original.glb", Buffer.from(completed, "base64"))]);
+    await loc(".v-info").waitFor();
+    assert.ok(await loc("#approve").isDisabled());
+    await click("#completed");
+    await approve(2);
+    await click(".tool-drawer > summary");
+    assert.match(await loc("#tools").innerText(), /Tripo 整组定尺/);
+    await click(".tool-drawer > summary");
     await attach(["examples/bud/01-cream.stl", "examples/bud/parts.csv"]);
+    await click(".tool-drawer > summary");
     await click("#parts");
     await fill("#partForm [name=name]", "Component A");
     await click("#partForm .primary");
     await p.locator("#inspector > .files .file").nth(2).waitFor();
+    await click(".tool-drawer > summary");
     await click("#parts");
     assert.equal(await loc("#partForm [name=name]").inputValue(), "Component A");
     await click("#close");
     await click("[data-op=preview]");
     await loc(".v-info").waitFor();
-    await approve(2);
-    for (const [i, val] of ["Part A", "7.4", "7"].entries())
-      await p.locator(".local-tools input").nth(i).fill(val);
-    await click("[data-op=save]");
-    await loc("#inspector > .files .file").waitFor();
     await approve(3);
+    await click(".tool-drawer > summary");
     await click(".bp-open");
     await loc(".bp-bed").waitFor();
     await p.keyboard.press("Escape");
-    await attach([file("example.3mf", Buffer.from(encoded, "base64"))]);
+    await attach([
+      file("example.3mf", Buffer.from(encoded, "base64")),
+      file("slices.json", JSON.stringify(report)),
+    ]);
     await loc(".tray-art").waitFor();
     await approve(4);
-    await attach([file("slices.json", JSON.stringify(report))]);
-    await approve(5);
     await attach(["examples/mario/print.webp"]);
-    await fill("[data-setting]", "Simulated proof");
+    await click(".tool-drawer > summary");
     await click("[data-op=save]");
     await p.locator("#inspector > .files .file").nth(1).waitFor();
-    await approve(6);
+    await approve(5);
     await click("#guide");
     await loc("[data-do=csv]:enabled").waitFor();
     const csv = p.waitForEvent("download");
@@ -147,11 +152,11 @@ const start = async () => {
     const rows = fs.readFileSync(await (await csv).path());
     await p.keyboard.press("Escape");
     await attach([file("test.pdf", "%PDF-1.5\n%%EOF"), file("table.csv", rows)]);
-    await approve(7);
+    await approve(6);
     await click("#resume");
     await loc("#manifest").waitFor();
     await click("#close");
-    await click("nav [data-i='2']");
+    await click("nav [data-i='3']");
     await click("#redo");
     await click("[name=target]");
     await fill("#redoForm textarea", "Update one part");
@@ -176,7 +181,7 @@ const start = async () => {
     await p.setViewportSize({ width: 390, height: 845 });
     await click("[data-id=bud]");
     await click("#open");
-    await stage(2);
+    await stage(3);
     await click("[data-tool=spread]");
     await loc("[data-tool=spread][aria-pressed=true]").waitFor();
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);

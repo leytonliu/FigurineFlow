@@ -15,6 +15,7 @@ import zipfile
 from studio.inspectors import digest, extrusion, inspect
 from studio.slicer import read_plate, reslice
 from studio.workflow import ROOT, STAGES, Workspace, current, needs
+from test_tripo import sample_glb
 
 
 def package(numbers=(1, 3)):
@@ -65,34 +66,39 @@ class ProjectTests(unittest.TestCase):
         return self.ws.attach(p, name, io.BytesIO(content), len(content))
 
     def pass_step(self, p):
-        return self.ws.update(p, "approve", checks=STAGES[p["index"]]["checks"], note="reviewed")
+        return self.ws.update(p, "approve")
 
-    def test_eight_stages_and_all_skills(self):
+    def test_seven_stages_and_all_skills(self):
         p = self.ws.create("Example", 180)
         src = package()
         case = (ROOT / "examples/mario/hero.webp").read_bytes()
         sample = (ROOT / "examples/bud/01-cream.stl").read_bytes()
         inputs = [
             {"ref.webp": case},
-            {"source.stl": sample, "model.webp": case},
-            {"body.stl": sample, "map.csv": b"id,part"},
-            {"fit.md": b"fit"},
-            {"layout.3mf": src},
-            {"report.json": json.dumps(simulated_report(src)).encode()},
-            {"image.webp": case, "test.md": b"fixture"},
+            {"01-front.webp": case},
+            {"original.glb": sample_glb()},
+            {"body.stl": sample},
+            {"layout.3mf": src, "report.json": json.dumps(simulated_report(src)).encode()},
+            {"image.webp": case},
             {"manual.pdf": b"%PDF-test", "parts.csv": b"id,part"},
         ]
         for stage, files in zip(STAGES, inputs, strict=True):
             self.assertEqual(current(p)["id"], stage["id"])
-            skill = ROOT / ".agents/skills" / stage["skill"] / "SKILL.md"
-            self.assertIn("name: " + stage["skill"], skill.read_text(encoding="utf8"))
-            with self.assertRaises(ValueError):
-                self.pass_step(p)
+            for skill_name in stage.get("skills", [stage["skill"]]):
+                skill = ROOT / ".agents/skills" / skill_name / "SKILL.md"
+                self.assertIn("name: " + skill_name, skill.read_text(encoding="utf8"))
+            if stage["groups"]:
+                with self.assertRaises(ValueError):
+                    self.pass_step(p)
             for name, raw in files.items():
                 p = self.attach(p, name, raw)
             self.assertFalse(needs(p))
-            p = self.pass_step(p)
-        self.assertEqual(p["index"], 8)
+            if stage["id"] == "model":
+                sha = current(p)["files"][0]["sha256"]
+                p = self.ws.update(p, "approve", completed_sha256=sha)
+            else:
+                p = self.pass_step(p)
+        self.assertEqual(p["index"], 7)
         self.assertFalse(needs(p))
         with self.assertRaises(ValueError):
             self.attach(p, "new.md", b"after")
@@ -105,15 +111,18 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(sum(f["name"].endswith(".stl") for f in files), 4)
         self.assertTrue(all(f["stats"].get("edges_not_paired", 0) == 0 for f in files))
         p = self.pass_step(p)
-        p = self.pass_step(self.attach(p, "proof.md", b"check"))
+        src = package()
+        p = self.attach(p, "layout.3mf", src)
+        p = self.attach(p, "slices.json", json.dumps(simulated_report(src)).encode())
+        p = self.pass_step(p)
         version = p["rev"]
         p = self.ws.update(p, "redo", stage="split", note="keep silhouette")
         self.assertNotIn("checks", current(p))
-        self.assertFalse(any(step["files"] for step in p["steps"][2:]))
+        self.assertFalse(any(step["files"] for step in p["steps"][3:]))
         for text in ("keep silhouette", "01-cream.stl", str(self.ws.path)):
             self.assertIn(text, self.ws.prompt(p))
         p = self.ws.update(p, "restore", version=version)
-        self.assertEqual(current(p)["id"], "layout")
+        self.assertEqual(current(p)["id"], "print")
         self.assertEqual(p["rev"], version + 2)
         self.assertEqual(len(self.ws.history(p["id"])), p["rev"])
         with self.assertRaises(ValueError):
@@ -160,8 +169,8 @@ class ProjectTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 inspect(file)
 
-    def test_slice_entry_checks_source_and_coverage(self):
-        p = self.ws.create("Slice", 55, "slice")
+    def test_layout_slice_report_validation(self):
+        p = self.ws.create("Slice", 55, "layout")
         self.assertIn("3mf", needs(p))
         src = package()
         p = self.attach(p, "s.3mf", src)
@@ -188,14 +197,10 @@ class ProjectTests(unittest.TestCase):
         p = self.attach(p, "slices.json", json.dumps(simulated_report(src)).encode())
         self.assertEqual(current(self.pass_step(p))["id"], "print")
 
-    def test_new_3mf_does_not_replace_approved_one(self):
+    def test_multiple_3mf_rejected_in_layout(self):
         p = self.ws.create("Changed", 100, "layout")
-        p = self.pass_step(self.attach(p, "layout.3mf", package()))
-        other = package((1, 4))
-        p = self.attach(p, "new.3mf", other)
-        report = simulated_report(other)
-        report["plates"][1]["id"] = 4
-        p = self.attach(p, "slices.json", json.dumps(report).encode())
+        p = self.attach(p, "layout.3mf", package())
+        p = self.attach(p, "new.3mf", package((1, 4)))
         with self.assertRaises(ValueError):
             self.pass_step(p)
 
@@ -256,7 +261,7 @@ class ProjectTests(unittest.TestCase):
                 reslice(src, src, out)
 
     def test_cli_add(self):
-        p = self.ws.create("CLI", 50, "fit")
+        p = self.ws.create("CLI", 50, "split")
         cmd = [
             sys.executable,
             "-X",
@@ -274,6 +279,113 @@ class ProjectTests(unittest.TestCase):
         subprocess.run(cmd, check=True, capture_output=True)
         self.assertEqual(len(current(self.ws.read(p["id"]))["files"]), 2)
         self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+
+    def test_stage_guardrails_and_all_twelve_skills(self):
+        skills = sorted(p.parent.name for p in (ROOT / ".agents/skills").glob("*/SKILL.md"))
+        self.assertEqual(len(skills), 12)
+        self.assertIn("multiview-tripo", skills)
+        for name in skills:
+            text = (ROOT / ".agents/skills" / name / "SKILL.md").read_text(encoding="utf8")
+            self.assertIn("name: " + name, text)
+            self.assertIn("description:", text)
+        self.assertTrue((ROOT / "docs/golden-path.md").is_file())
+        for stage in STAGES:
+            self.assertTrue(stage.get("guardrails"), stage["id"])
+            self.assertTrue(stage.get("action"), stage["id"])
+            self.assertTrue(stage.get("template"), stage["id"])
+            self.assertTrue(stage.get("fix_template"), stage["id"])
+            self.assertTrue(stage.get("deliverables"), stage["id"])
+            self.assertTrue(stage.get("stop_rule"), stage["id"])
+            p = self.ws.create("Guardrail", 180, stage["id"])
+            prompt = self.ws.prompt(p)
+            self.assertIn("【标准执行流程】", prompt)
+            self.assertIn("模式：首次生成", prompt)
+            self.assertIn(stage["template"], prompt)
+            self.assertIn("【本步必须交付与过关标准】", prompt)
+            self.assertIn(stage["stop_rule"], prompt)
+            self.assertIn("【要点】", prompt)
+            for item in stage["guardrails"]:
+                self.assertIn(item, prompt)
+            # When focus/note is present on a review stage, prompt switches to targeted fix mode.
+            if stage["id"] == "model":
+                p = self.attach(p, "original.glb", sample_glb())
+            if stage["id"] != "source":
+                pf = self.ws.update(p, "briefing", note="局部微调")
+                fix_prompt = self.ws.prompt(pf)
+                self.assertIn("【局部修改 / 返工流程】", fix_prompt)
+                self.assertIn("模式：局部修改 / 返工", fix_prompt)
+                self.assertIn(stage["fix_template"], fix_prompt)
+
+    def test_prompt_scale_notice_warns_only_on_mismatch(self):
+        sample = (ROOT / "examples/bud/01-cream.stl").read_bytes()
+        for stage in ("model", "split"):
+            p = self.ws.create("ScaleWarn", 180, stage)
+            p = self.attach(p, "body.stl", sample)
+            bounds = current(p)["files"][0]["stats"]["bounds"]
+            span_z = bounds[1][2] - bounds[0][2]
+            self.assertIn("尺寸提醒", self.ws.prompt(p))
+            matched = self.ws.create("ScaleOk", span_z, stage)
+            matched = self.attach(matched, "body.stl", sample)
+            self.assertNotIn("尺寸提醒", self.ws.prompt(matched))
+
+    def test_stage_gates_enforce_real_deliverables_and_agent_clears_issues(self):
+        # Model stage must reject image-only submissions (must have a real 3D mesh)
+        p = self.ws.create("GateCheck", 180, "model")
+        p = self.attach(p, "preview.png", b"png")
+        gate = self.ws.gate(p)
+        self.assertFalse(gate[0]["ok"])
+        with self.assertRaises(ValueError):
+            self.pass_step(p)
+        # Layout stage must reject 3MF without verified slices.json
+        pl = self.ws.create("GateLayout", 180, "layout")
+        src = package()
+        pl = self.attach(pl, "plate.3mf", src)
+        self.assertTrue(self.ws.gate(pl)[0]["ok"])
+        self.assertFalse(self.ws.gate(pl)[1]["ok"])
+        with self.assertRaises(ValueError):
+            self.pass_step(pl)
+        # Print stage must reject text-only submissions (must have real proof photo)
+        pp = self.ws.create("GatePrint", 180, "print")
+        pp = self.attach(pp, "notes.md", b"ok")
+        self.assertFalse(self.ws.gate(pp)[0]["ok"])
+        with self.assertRaises(ValueError):
+            self.pass_step(pp)
+        # Agent submission on a review stage clears resolved revision marks & notes
+        pv = self.ws.create("GateViews", 180, "views")
+        pv = self.attach(pv, "01-front.png", b"v1")
+        pv = self.ws.update(pv, "briefing", focus=["01-front.png · 坐标 50%,50%"], note="fix ear")
+        pv = self.ws.attach(pv, "01-front.png", io.BytesIO(b"v2"), 2, agent=True)
+        self.assertEqual(current(pv)["note"], "")
+        self.assertNotIn("focus", current(pv))
+
+    def test_sync_updates_earlier_stage_and_note(self):
+        p = self.ws.create("SyncCase", 180)
+        case = (ROOT / "examples/mario/hero.webp").read_bytes()
+        p = self.attach(p, "ref.webp", case)
+        p = self.pass_step(p)
+        p = self.attach(p, "01-front.png", b"front-v1")
+        p = self.attach(p, "04-rear.png", b"rear-v1")
+        p = self.pass_step(p)
+        self.assertEqual(p["index"], 2)
+        front_sha = p["steps"][1]["files"][0]["sha256"]
+        rear_sha = p["steps"][1]["files"][1]["sha256"]
+        updated_rear = self.home / "04-rear.png"
+        updated_rear.write_bytes(b"rear-v2")
+        p = self.ws.sync(p, stage="views", files=[updated_rear], note="remove cap seam")
+        self.assertEqual(p["index"], 2)
+        views_files = {f["name"]: f for f in p["steps"][1]["files"]}
+        self.assertEqual(set(views_files), {"01-front.png", "04-rear.png"})
+        self.assertEqual(views_files["01-front.png"]["sha256"], front_sha)
+        self.assertNotEqual(views_files["04-rear.png"]["sha256"], rear_sha)
+        self.assertEqual(p["steps"][1]["note"], "remove cap seam")
+        self.ws.verify(p)
+        replaced = self.home / "02-left.png"
+        replaced.write_bytes(b"left-only")
+        p = self.ws.sync(p, stage="views", files=[replaced], note="replace all", replace=True)
+        self.assertEqual([f["name"] for f in p["steps"][1]["files"]], ["02-left.png"])
+        self.ws.verify(p)
+        with self.assertRaises(ValueError):
+            self.ws.sync(p, stage="split", note="future stage")
 
 
 class CaseTests(unittest.TestCase):

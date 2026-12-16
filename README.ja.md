@@ -27,7 +27,7 @@
 
 ## FigurineFlow とは
 
-色ごとにパーツを分けて印刷し、最後に組み立てるフィギュアのための制作ツールです。ブラウザーで使うローカルアプリと、Codex や Claude Code が工程ごとに参照する [11 個のスキル](.agents/skills)が入っています。
+色ごとにパーツを分けて印刷し、最後に組み立てるフィギュアのための制作ツールです。ブラウザーで使うローカルアプリと、Codex や Claude Code が工程ごとに参照する [12 個のスキル](.agents/skills)が入っています。
 
 たとえば、正面からはきれいに見える目でも、斜めから見るとくぼみの側壁が見えてしまうことがあります。[マリオの制作記録](examples/mario/README.md)では、その修正から、実際に印刷して分かった色の境目の隙間まで、写真と比較画像で追えます。
 
@@ -48,14 +48,13 @@
 
 | プレビュー | 工程 | 作業内容 |
 | :---: | --- | --- |
-| <img src="examples/mario/views.webp" width="150" alt="複数の参考画像"> | **1. 参考** | 基準にする画像と全高を決め、変えたくない特徴を記録します。 |
-| <img src="examples/mario/stitch.webp" width="150" alt="縫い目の比較"> | **2. 造型** | 輪郭や表情を整え、修正前後を同じ角度から見比べます。 |
-| <img src="examples/mario/split.webp" width="150" alt="分割したパーツ"> | **3. 拆件** | 色や継ぎ目に沿って分割し、各パーツに番号と色を割り当てます。 |
-| <img src="examples/mario/socket.webp" width="150" alt="目のくぼみの修正"> | **4. 试配** | 差し込む方向とクリアランスを確認し、試し刷りの結果を残します。 |
-| <img src="docs/layout.png" width="150" alt="配置案"> | **5. 摆盘** | 印刷の向きと配置を検討し、スライサーで調整した 3MF を登録します。 |
-| <img src="docs/plates.png" width="150" alt="再スライス結果"> | **6. 复切** | 各プレートを再スライスし、初層、Z シーム、サポートの接触位置を確認します。 |
-| <img src="examples/mario/print.webp" width="100" alt="出力した実物"> | **7. 实打** | 接着前に仮組みし、隙間や自立の様子を写真とともに記録します。 |
-| <img src="docs/guide.png" width="150" alt="組み立て説明書"> | **8. 发布** | パーツ一覧と組み立て図を編集し、印刷画面から PDF に保存します。 |
+| <img src="examples/mario/hero.webp" width="150" alt="複数の参考画像"> | **1. 参考** | 基準にする画像と全高を決め、変えたくない特徴を記録します。 |
+| <img src="examples/mario/views.webp" width="150" alt="複数の参考画像"> | **02 多視図** | 正面、左、右、背面の整合性を確認してから Tripo で生成します。 |
+| <img src="examples/mario/stitch.webp" width="150" alt="縫い目の比較"> | **03 造形確認** | Tripo で分割と面の補完を終えた元の GLB を登録します。開放辺と出所を確認してハッシュを固定します。 |
+| <img src="examples/mario/split.webp" width="150" alt="分割したパーツ"> | **04 分割と仮組み** | Blender で全体を指定の高さに合わせ、複製上で細部を整え、色分けと仮組みを行います。 |
+| <img src="examples/mario/socket.webp" width="150" alt="目のくぼみの修正"> | **05 配置とスライス** | 色ごとに配置し、各プレートを再スライスしてサポートと Z シームを確認します。 |
+| <img src="examples/mario/print.webp" width="100" alt="出力した実物"> | **6. 实打** | 接着前に仮組みし、隙間や自立の様子を写真とともに記録します。 |
+| <img src="docs/guide.png" width="150" alt="組み立て説明書"> | **7. 发布** | パーツ一覧と組み立て図を編集し、印刷画面から PDF に保存します。 |
 
 ## はじめ方
 
@@ -112,4 +111,4 @@ Windows では `start-windows.cmd` をダブルクリック、macOS と Linux �
 - 配置案の CSV はパーツの外形寸法に基づく見積もりです。接地面やサポート、印刷禁止領域はスライサーで確認してください。印刷の開始と作品の公開は利用者が行います。
 - コード、スキル、テンプレート、オリジナル作例「小灯菇」には [MIT ライセンス](LICENSE) が適用されます。マリオのキャラクター、商標、作例画像は対象外です。マリオの元モデルと印刷用プロジェクトは含まれていません。
 
-[図解ガイド](docs/quickstart.md) · [コマンド一覧](docs/cli.md) · [設計と参考プロジェクト](docs/design.md) · [開発への参加](CONTRIBUTING.md)
+[図解ガイド](docs/quickstart.md) · [標準フローと注意点（中国語）](docs/golden-path.md) · [コマンド一覧](docs/cli.md) · [設計と参考プロジェクト](docs/design.md) · [開発への参加](CONTRIBUTING.md)

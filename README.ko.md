@@ -34,7 +34,7 @@ FigurineFlow는 내 컴퓨터의 브라우저에서 실행하는 작업실입니
 <table>
   <tr>
     <td width="50%" valign="top"><b>🧩 한 부품만 다시 작업하기</b><br><br>눈동자만 고치고 싶다면 해당 파일만 선택하세요. 같은 단계의 나머지 부품은 그대로 두고, 수정 전후 이미지를 겹쳐 비교할 수 있습니다.</td>
-    <td width="50%" valign="top"><b>🛠️ 에이전트와 작업 나누기</b><br><br>11개의 프로젝트 스킬에 모델링과 출력 검토 절차를 담았습니다. Codex 또는 Claude Code에 현재 단계의 작업을 맡기고 결과를 직접 확인하세요.</td>
+    <td width="50%" valign="top"><b>🛠️ 에이전트와 작업 나누기</b><br><br>12개의 프로젝트 스킬에 모델링과 출력 검토 절차를 담았습니다. Codex 또는 Claude Code에 현재 단계의 작업을 맡기고 결과를 직접 확인하세요.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><b>🎨 배치와 출력 경로 확인하기</b><br><br>색상별로 배치를 미리 시험하고, Bambu Studio 프로젝트에서 부품을 찾아보세요. 플레이트별로 다시 슬라이싱한 뒤 경고와 압출 기록을 확인할 수 있습니다.</td>
@@ -46,14 +46,13 @@ FigurineFlow는 내 컴퓨터의 브라우저에서 실행하는 작업실입니
 
 | 미리보기 | 단계 | 확인할 내용 |
 | :---: | --- | --- |
-| <img src="examples/mario/views.webp" width="160" alt="여러 방향에서 본 참고 사진"> | **01 참고 자료** | 기준 사진과 완성 높이를 정하고 꼭 살릴 특징을 표시합니다. |
-| <img src="examples/mario/stitch.webp" width="160" alt="멜빵바지 봉제선의 곡면"> | **02 모델링** | 같은 각도에서 윤곽과 표면을 비교합니다. 옷의 봉제선이 꺾이거나 끊기는 곳도 살펴봅니다. |
-| <img src="examples/mario/split.webp" width="160" alt="색상별로 분리한 부품"> | **03 부품 분할** | 색 경계에 맞춰 나누고 부품 번호, 맞물릴 부품, 끼우는 방향을 기록합니다. |
-| <img src="examples/mario/socket.webp" width="160" alt="눈 주변의 홈을 고치기 전과 후"> | **04 가조립** | 끼우는 도중에 걸리지 않는지, 끝까지 끼웠을 때 홈이 드러나지 않는지 확인합니다. |
-| <img src="docs/layout.png" width="160" alt="색상별 배치 초안"> | **05 플레이트 배치** | 바닥에 닿는 면, 서포트 자국, 적층 무늬와 Z 심을 고려해 방향을 고릅니다. |
-| <img src="docs/plates.png" width="160" alt="플레이트별 슬라이싱 결과"> | **06 재슬라이싱** | 최종 3MF의 각 플레이트를 다시 슬라이싱하고 첫 레이어와 경고를 검토합니다. |
-| <img src="examples/mario/eyes.webp" width="160" alt="여러 색으로 나눈 눈 부품"> | **07 시험 출력** | 출력한 부품을 접착하기 전에 끼워 보고, 틈과 표면 상태, 세웠을 때의 안정성을 기록합니다. |
-| <img src="docs/guide.png" width="160" alt="조립 설명서 편집 화면"> | **08 조립 및 공유** | 부품 목록을 대조하고, 설명서에 좌우 구분과 조립 순서를 표시합니다. |
+| <img src="examples/mario/hero.webp" width="160" alt="여러 방향에서 본 참고 사진"> | **01 참고 자료** | 기준 사진과 완성 높이를 정하고 꼭 살릴 특징을 표시합니다. |
+| <img src="examples/mario/views.webp" width="160" alt="여러 방향에서 본 참고 사진"> | **02 다중 시점** | 정면, 왼쪽, 오른쪽, 뒷면을 함께 확인한 다음 Tripo에서 모델을 생성합니다. |
+| <img src="examples/mario/stitch.webp" width="160" alt="멜빵바지 봉제선의 곡면"> | **03 조형 확인** | Tripo에서 분할하고 빈 면을 채운 GLB 원본을 등록합니다. 열린 모서리와 출처를 확인하고 파일 해시를 고정합니다. |
+| <img src="examples/mario/split.webp" width="160" alt="색상별로 분리한 부품"> | **04 분할과 가조립** | Blender에서 전체 높이를 맞추고 복사본을 다듬은 뒤 색상별로 나누고 가조립합니다. |
+| <img src="examples/mario/socket.webp" width="160" alt="눈 주변의 홈을 고치기 전과 후"> | **05 배치와 슬라이싱** | 색상별로 배치하고 각 플레이트를 다시 슬라이싱해 서포트와 Z 심을 확인합니다. |
+| <img src="examples/mario/eyes.webp" width="160" alt="여러 색으로 나눈 눈 부품"> | **06 시험 출력** | 출력한 부품을 접착하기 전에 끼워 보고, 틈과 표면 상태, 세웠을 때의 안정성을 기록합니다. |
+| <img src="docs/guide.png" width="160" alt="조립 설명서 편집 화면"> | **07 조립 및 공유** | 부품 목록을 대조하고, 설명서에 좌우 구분과 조립 순서를 표시합니다. |
 
 ## 시작하기
 
@@ -83,7 +82,7 @@ Windows에서는 `start-windows.cmd`를 더블 클릭해도 됩니다. macOS와 
 
 > 주황색 갓만 Z축 46 mm에서 잘라 줘. 원래 조립 좌표를 유지하고 고정 핀은 추가하지 마. 잘린 두 부품이 모두 닫힌 입체인지 확인하고 같은 각도에서 절단 전후를 보여 줘.
 
-결과를 확인한 뒤 다음 단계로 넘어갑니다. [도구 경로 설정과 사용 예시](docs/quickstart.md) · [명령줄 안내](docs/cli.md) · [프로젝트 스킬](.agents/skills)
+결과를 확인한 뒤 다음 단계로 넘어갑니다. [도구 경로 설정과 사용 예시](docs/quickstart.md) · [표준 워크플로 및 주의사항(중국어)](docs/golden-path.md) · [명령줄 안내](docs/cli.md) · [프로젝트 스킬](.agents/skills)
 
 ## 주요 화면
 

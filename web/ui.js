@@ -34,6 +34,7 @@ const icons = {
   play: "m7 4 13 8-13 8z",
   more: "M4 11h1v2H4zM11 11h1v2h-1zM18 11h1v2h-1z",
   help: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01",
+  info: "M12 8v5m0 3.5h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   print: "M6 8V3h12v5M6 17H3V8h18v9h-3m-12-4h12v8H6z",
   external: "M9 4H4v16h16v-5M14 4h6v6m0-6-10 10",
 };
@@ -56,7 +57,7 @@ export const allowed =
   ".png,.jpg,.jpeg,.webp,.glb,.blend,.stl,.obj,.3mf,.pdf,.csv,.md,.json,.txt,.gcode";
 export const pad = (n) => String(n).padStart(2, "0");
 export async function api(url, opt) {
-  const r = await fetch(url, opt);
+  const r = await fetch(url, { cache: "no-store", ...opt });
   if (!r.ok) {
     const e = await r.json().catch(() => null);
     throw Error(e?.error || "请求失败，请刷新项目或查看服务日志");

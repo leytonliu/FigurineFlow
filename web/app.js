@@ -32,12 +32,13 @@ const ctx = {
   edit,
   settings,
   agent: () => localStorage.agent || "Codex",
+  imageGen: () => localStorage.imageGen || "Tripo 图像生成",
 };
-const labels = ["参考", "造型", "拆件", "试配", "摆盘", "复切", "实打", "发布"];
+const labels = ["原图", "多视图", "造型", "拆件", "摆盘", "实打", "发布"];
 const theme = () => (document.documentElement.dataset.theme = localStorage.theme || "dark");
 theme();
 window.addEventListener("unhandledrejection", (e) => toast(e.reason?.message || "请检查本机服务"));
-function head(i = -1, go, start = 0, last = 7) {
+function head(i = -1, go, start = 0, last = 6) {
   leave();
   leave = () => {};
   generation++;
@@ -47,7 +48,7 @@ function head(i = -1, go, start = 0, last = 7) {
   $("header").innerHTML =
     `<button class="brand" id="home" aria-label="项目库"><img width="34" src="/mark.svg" alt=""><span>Figurine<b>Flow</b></span></button>
  ${go ? `<nav>${labels.map((s, n) => `<button data-i="${n}" class="${n === i ? "active" : n < last && n >= start ? "past" : ""}" title="${store.stages[n].title}" ${n < start || n > last ? "disabled" : ""}><b>${n < last && n >= start ? icon("check", 13) : n + 1}</b>${s}</button>`).join("")}</nav>` : `<div class="workspace-label">${icon("home", 16)} 项目库</div>`}
- <div class="push flex">${btn("agent", "spark", ctx.agent(), "subtle agent")}${btn("theme", localStorage.theme === "light" ? "moon" : "sun", "切换明暗")}${btn("settings", "settings", "工作台设置")}</div>`;
+ <div class="push flex">${btn("agent", "settings", "代理 · " + ctx.agent(), "subtle agent")}${btn("theme", localStorage.theme === "light" ? "moon" : "sun", "切换明暗")}${btn("settings", "settings", "工作台设置")}</div>`;
   $("home").onclick = () => home();
   $("settings").onclick = $("agent").onclick = settings;
   $("theme").onclick = (e) => {
@@ -66,10 +67,11 @@ function head(i = -1, go, start = 0, last = 7) {
 function settings() {
   const d = modal(
     "工作台设置",
-    `<label>任务交给<select id="who"><option>Codex</option><option>Claude Code</option><option>其他本地代理</option></select></label>
- <p>复制当前步骤的制作任务，粘贴给在此仓库打开的代理。工作台会跟踪提交进度和生成的文件。</p>
+    `<label>任务交给<select id="who"><option>Antigravity</option><option>Codex</option><option>Claude Code</option><option>其他本地代理</option></select></label>
+ <label>多视图生成方式<select id="imggen"><option>Tripo 图像生成</option><option>代理内置图像生成</option></select></label>
+ <p>三维母版统一通过 Tripo 生成并补面，复制当前步骤任务粘贴给本地代理即可自动推进。</p>
  <h3>本机工具</h3>${[
-   ["blender", "Blender · 平面拆件"],
+   ["blender", "Blender · 局部修面与拆件"],
    ["studio", "Bambu Studio · 逐盘复切"],
    ["resize", "STL · 等比定尺"],
  ]
@@ -81,15 +83,19 @@ function settings() {
  <p>工具未找到时，按仓库说明指定可执行文件，重启服务即可。</p><h3>项目保存在本机</h3><code>${esc(store.location)}</code><footer><a target="_blank" rel="noopener" href="https://github.com/leytonliu/FigurineFlow">GitHub ${icon("external", 14)}</a>${btn("done", "check", "完成", "primary")}</footer>`,
   );
   $("who").value = ctx.agent();
+  $("imggen").value = ctx.imageGen();
   $("done").onclick = () => {
     localStorage.agent = $("who").value;
-    $("agent").innerHTML = icon("spark") + esc(ctx.agent());
-    $("agent").setAttribute("aria-label", ctx.agent());
-    $("agent").title = ctx.agent();
-    if ($("task")) {
-      $("task").innerHTML = icon("spark") + "交给 " + esc(ctx.agent());
-      $("task").title = "交给 " + ctx.agent();
-      $("task").setAttribute("aria-label", $("task").title);
+    localStorage.imageGen = $("imggen").value;
+    $("agent").innerHTML = icon("settings") + "代理 · " + esc(ctx.agent());
+    $("agent").setAttribute("aria-label", "切换代理：" + ctx.agent());
+    $("agent").title = "点击切换代理";
+    if ($("task") && $("task").dataset.mode !== "redo") {
+      const verb = $("task").dataset.action || "按标准流程处理";
+      const label = "交给 " + ctx.agent() + " · " + verb;
+      $("task").innerHTML = icon("spark") + esc(label);
+      $("task").title = label;
+      $("task").setAttribute("aria-label", label);
     }
     d.close();
   };
@@ -117,19 +123,33 @@ async function upload(data, files) {
 }
 function create(start = 0) {
   let files = [];
+  let manualStart = false;
+  const detectStage = (list) => {
+    const names = list.map((f) => f.name.toLowerCase());
+    if (names.some((n) => n.endsWith(".3mf"))) return "layout";
+    if (names.some((n) => n.endsWith(".glb"))) return "model";
+    const stls = names.filter((n) => n.endsWith(".stl"));
+    if (stls.length > 1) return "split";
+    if (names.some((n) => /\.(obj|blend|stl)$/.test(n))) return "model";
+    if (names.filter((n) => /\.(png|jpe?g|webp)$/.test(n)).length >= 3) return "views";
+    return "source";
+  };
   const d = modal(
     "新建项目",
     `<form id="begin">
- <label class="drop" id="sources">${icon("upload", 23)}<span id="chosen">点击或拖入参考图、模型或 3MF</span><small>可多选，也可稍后添加</small><input type="file" multiple hidden accept="${allowed}"></label>
- ${field("title", "项目名称", "", "给手办起个名字")}<div class="columns"><label>从哪一步开始<select name="start">${store.stages.map((s, n) => `<option value="${s.id}" ${+start === n ? "selected" : ""}>${s.title}</option>`).join("")}</select></label>${field("height", "目标高度 (mm)", 180, "", "number")}</div>
- <label>制作要求<textarea name="brief" rows="3" placeholder="想保留的造型、分色、打印设备与装配方式"></textarea></label>
- <footer><button class="primary">创建并打开 ${icon("arrow")}</button></footer></form>`,
+ <label class="drop" id="sources">${icon("upload", 23)}<span id="chosen">拖入参考图、Tripo 补面 GLB 或 3MF</span><small>已有补面原件可直接检查造型，多个 STL 可接续分件</small><input type="file" multiple hidden accept="${allowed}"></label>
+ ${field("title", "项目名称", "", "例如 吕布")}
+ <div class="columns">${field("height", "目标高度 (mm)", 180, "", "number")}<label>起始步骤<select name="start">${store.stages.map((s, n) => `<option value="${s.id}" ${+start === n ? "selected" : ""}>${s.title}</option>`).join("")}</select></label></div>
+ <label>想保留的特征<textarea name="brief" rows="2" placeholder="选填：如不对称发饰、眼睛配色、手势等"></textarea></label>
+ <footer><button class="primary">开始制作 ${icon("arrow")}</button></footer></form>`,
   );
+  $("begin").elements.start.onchange = () => (manualStart = true);
   dropArea($("sources"), (list) => {
     files = list;
     if (files.length) {
       $("chosen").textContent = files.length + " 个文件 · " + files[0].name;
       $("begin").elements.title.value ||= files[0].name.replace(/\.[^.]+$/, "").slice(0, 100);
+      if (!manualStart) $("begin").elements.start.value = detectStage(files);
     }
   });
   $("begin").onsubmit = async (e) => {
@@ -145,13 +165,18 @@ function create(start = 0) {
     }
   };
 }
-async function edit(data, i = Math.min(data.project.index, 7), latest = data) {
+async function edit(
+  data,
+  i = Math.min(data.project.index, store.stages.length - 1),
+  latest = data,
+  openHandoff = false,
+) {
   const seq = ++generation;
   await materialise(data.project);
   if (seq !== generation) return;
   selected = data.project.id;
   archived = false;
-  leave = editor(data, i, ctx, latest);
+  leave = editor(data, i, ctx, latest, openHandoff);
 }
 const featured = [
   {

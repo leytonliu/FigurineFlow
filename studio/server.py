@@ -55,8 +55,11 @@ class Handler(BaseHTTPRequestHandler):
             dict(
                 project=p,
                 needs=needs(p),
+                gate=self.ws.gate(p),
                 before=self.ws.references(p),
                 prompt=self.ws.prompt(p),
+                handoff=self.ws.handoff_prompt(p),
+                is_fix=p["index"] < len(STAGES) and self.ws.is_fix(p),
                 history=self.ws.history(p["id"]),
                 job=jobs.get_job(self.ws, p["id"]),
                 agent=task.progress(self.ws, p["id"]),

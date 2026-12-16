@@ -12,6 +12,7 @@ import uuid
 
 from .inspectors import digest, stl
 from .slicer import reslice
+from .tripo import master_check
 from .workflow import IDS, MAX_SIZE, ROOT, current
 
 _jobs = {}
@@ -19,6 +20,8 @@ _lock = threading.Lock()
 
 
 def _tool(kind):
+    if kind == "prepare":
+        kind = "split"
     # Explicit local overrides take priority. Only search fixed install locations.
     name = "BLENDER" if kind == "split" else "STUDIO"
     override = os.getenv("FIGURINEFLOW_" + name)
@@ -39,7 +42,8 @@ def _tool(kind):
             ) + [steam / "Steam/steamapps/common/Blender/blender.exe"]
     elif os.name == "nt":
         candidates = [
-            Path(os.getenv("ProgramFiles", "C:/Program Files")) / "Bambu Studio/bambu-studio.exe"
+            Path(os.getenv("ProgramFiles", "C:/Program Files"))
+            / "Bambu Studio/bambu-studio.exe"
         ]
     else:
         candidates = [
@@ -56,27 +60,42 @@ def _tool(kind):
 
 
 def capabilities():
-    return {"resize": True, "blender": bool(_tool("split")), "studio": bool(_tool("slice"))}
+    return {
+        "resize": True,
+        "blender": bool(_tool("split")),
+        "studio": bool(_tool("slice")),
+    }
 
 
 def _inputs(p, kind, args):
     if p.get("archived"):
         raise ValueError("请先将项目从归档移回项目库")
-    stage = "model" if kind == "resize" else kind
-    if kind not in ("resize", "split", "slice") or p["index"] != IDS.index(stage):
+    stage = {
+        "prepare": "split",
+        "resize": "model",
+        "split": "split",
+        "slice": "layout",
+    }.get(kind)
+    if not stage or p["index"] != IDS.index(stage):
         raise ValueError("只能在对应的当前制作阶段启动任务")
+    if kind == "prepare":
+        model = p["steps"][IDS.index("model")]
+        source = master_check(model)[1]
+        if args or not source or source["sha256"] != model.get("tripo_sha256"):
+            raise ValueError("请先确认 Tripo 原件。定尺直接使用项目目标高度")
+        if any(
+            f["name"].lower() in ("tripo-working.blend", "tripo-source.json")
+            for f in current(p)["files"]
+        ):
+            raise ValueError("本步已有定尺文件，请沿用已有副本或先移出本轮记录")
+        return source
     if kind == "slice":
         if args:
             raise ValueError("复切只读取已登记的工程")
-        layout = p["steps"][max(p["start"], IDS.index("layout"))]
+        layout = p["steps"][IDS.index("layout")]
         files = [f for f in layout["files"] if f["key"].endswith(".3mf")]
         if len(files) != 1 or not files[0]["stats"].get("plates"):
             raise ValueError("请保留一个带盘号的 Bambu Studio 工程")
-        if any(
-            f["key"].endswith(".3mf") and f["sha256"] != files[0]["sha256"]
-            for f in current(p)["files"]
-        ):
-            raise ValueError("请移出与已确认摆盘不一致的工程")
         return files[0]
     if kind == "resize":
         height = args.get("height")
@@ -86,7 +105,11 @@ def _inputs(p, kind, args):
             or not 0.01 <= height <= 10000
         ):
             raise ValueError("目标高度应为 0.01 至 10000 mm")
-    elif set(args) != {"file", "axis", "position"} or args["axis"] not in ("X", "Y", "Z"):
+    elif set(args) != {"file", "axis", "position"} or args["axis"] not in (
+        "X",
+        "Y",
+        "Z",
+    ):
         raise ValueError("请选择 STL、切割方向和位置")
     selected = next(
         (
@@ -119,6 +142,39 @@ def _inputs(p, kind, args):
     ):
         raise ValueError(f"剖切位置必须在 {lo[axis]:g} 与 {hi[axis]:g} mm 之间")
     return selected
+
+
+def prepare_files(tool, source, input_path, height, folder, runner=subprocess.run):
+    command = [
+        str(tool),
+        "--background",
+        "--factory-startup",
+        "--disable-autoexec",
+        "--python-exit-code",
+        "1",
+        "--python",
+        str(ROOT / "tools/prepare_tripo.py"),
+        "--",
+        str(input_path),
+        source["sha256"],
+        str(height),
+        str(folder),
+    ]
+    with (folder / "blender.log").open("wb") as log:
+        runner(command, stdout=log, stderr=subprocess.STDOUT).check_returncode()
+    report = json.loads((folder / "tripo-source.json").read_text(encoding="utf8"))
+    parts = source["stats"]["tripo_parts"]
+    if (
+        len(report["objects"]) != len(parts)
+        or report["source_sha256"] != source["sha256"]
+    ):
+        raise ValueError("请核对导入节点数量与原件摘要")
+    # Blender may discard triangles with repeated vertex indices on import.
+    expected = sorted(p["triangles"] - p.get("repeated_index_faces", 0) for p in parts)
+    actual = sorted(obj["faces"] for obj in report["objects"])
+    if actual != expected:
+        raise ValueError("导入前后各节点有效面数有变化，请检查原件与 Blender 导入结果")
+    return [folder / "tripo-working.blend", folder / "tripo-source.json"]
 
 
 class _Job:
@@ -195,15 +251,23 @@ class _Job:
         with self.input.open("rb") as src, path.open("xb") as out:
             if src.read(84)[80:] != struct.pack("<I", count):
                 raise ValueError("STL 面数不一致")
-            out.write(struct.pack("<80sI", b"FigurineFlow, mm, centered XY, bottom Z=0", count))
+            out.write(
+                struct.pack(
+                    "<80sI", b"FigurineFlow, mm, centered XY, bottom Z=0", count
+                )
+            )
             for i in range(count):
                 if i % 4096 == 0:
-                    self.progress(5 + int(i * 70 / count), "正在等比缩放并将底面移至 Z=0")
+                    self.progress(
+                        5 + int(i * 70 / count), "正在等比缩放并将底面移至 Z=0"
+                    )
                 row = src.read(50)
                 values = struct.unpack_from("<12f", row)
                 if not all(map(math.isfinite, values)):
                     raise ValueError("STL 包含无效法线或坐标")
-                points = [(v - origin[k % 3]) * factor for k, v in enumerate(values[3:])]
+                points = [
+                    (v - origin[k % 3]) * factor for k, v in enumerate(values[3:])
+                ]
                 out.write(row[:12] + struct.pack("<9f", *points) + row[-2:])
         self.progress(80, "回读缩放尺寸和网格")
         output = stl(path)
@@ -215,6 +279,14 @@ class _Job:
             raise ValueError("精度损失或网格异常，请核对尺寸")
         caveat = "，大网格需另查封闭性" if output["edges_not_paired"] is None else ""
         return [path], f"已按 {factor:.5g} 倍缩放至 {height:g} mm，底面 Z=0{caveat}"
+
+    def prepare(self):
+        self.progress(12, "Blender 正在整组导入 Tripo 原件并定尺")
+        height = self.project["height"]
+        files = prepare_files(
+            self.tool, self.source, self.input, height, self.folder, self.run_tool
+        )
+        return files, f"已生成 {height:g} mm 工作副本与来源记录，原件未改动"
 
     def split(self):
         self.progress(14, "Blender 正在切割并封口")
@@ -244,7 +316,9 @@ class _Job:
         if max(b - a for a, b in zip(lo, hi)) < 10:
             command.append("--allow-suspicious-scale")
         with (self.folder / "blender.log").open("wb") as log:
-            self.run_tool(command, stdout=log, stderr=subprocess.STDOUT).check_returncode()
+            self.run_tool(
+                command, stdout=log, stderr=subprocess.STDOUT
+            ).check_returncode()
         self.progress(75, "回读切面与网格")
         manifest = json.loads((out / "manifest.json").read_text(encoding="utf8"))
         if (
@@ -268,7 +342,9 @@ class _Job:
             outputs=[path.name for path in paths],
         )
         report = (out / "manifest.json").rename(out / f"cut-{tag}.json")
-        report.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf8")
+        report.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf8"
+        )
         return [*paths, report], "已生成两件 STL 和切割清单，请复核分件及编号"
 
     def slice(self):
@@ -286,7 +362,9 @@ class _Job:
             ) from exc
         rows = result["plates"]
         warnings = sum(bool(row["warnings"]) for row in rows)
-        return [out / "slices.json"], f"{len(rows)} 盘已出刀路，{warnings} 盘有警告，请复核预览"
+        return [
+            out / "slices.json"
+        ], f"{len(rows)} 盘已出刀路，{warnings} 盘有警告，请复核预览"
 
     def run(self):
         try:
@@ -294,6 +372,7 @@ class _Job:
             if digest(self.input) != self.source["sha256"]:
                 raise ValueError("输入文件已改变，请重新登记")
             process, event = {
+                "prepare": (self.prepare, "Tripo 整组定尺"),
                 "split": (self.split, "Blender 平面切割"),
                 "slice": (self.slice, "Bambu Studio 逐盘复切"),
                 "resize": (self.resize, "STL 等比定尺"),
@@ -307,10 +386,13 @@ class _Job:
                 raise ValueError("项目已更新，未登记过期结果，请刷新后重试")
             with _lock:
                 self.check()
-                self.public.update(cancellable=False, progress=97, message="正在登记文件")
+                self.public.update(
+                    cancellable=False, progress=97, message="正在登记文件"
+                )
             replace = (
                 self.source["key"]
-                if self.kind in ("split", "resize") and self.source in current(p)["files"]
+                if self.kind in ("split", "resize")
+                and self.source in current(p)["files"]
                 else None
             )
             result = self.ws.attach_batch(
@@ -329,17 +411,24 @@ class _Job:
                 )
         except Exception as exc:
             try:
-                (self.folder / "error.log").write_text(traceback.format_exc(), encoding="utf8")
+                (self.folder / "error.log").write_text(
+                    traceback.format_exc(), encoding="utf8"
+                )
             except OSError:
                 pass
             reason = (
-                str(exc) if isinstance(exc, ValueError) else "工具运行或文件登记失败，请查看日志"
+                str(exc)
+                if isinstance(exc, ValueError)
+                else "工具运行或文件登记失败，请查看日志"
             )
             with _lock:
                 if self.cancelled:
                     reason = "任务已停止，未登记新结果"
                 self.public.update(
-                    status="error", cancellable=False, message=reason, folder=str(self.folder)
+                    status="error",
+                    cancellable=False,
+                    message=reason,
+                    folder=str(self.folder),
                 )
 
 
@@ -350,7 +439,9 @@ def start_job(ws, p, kind, **args):
     source = _inputs(live, kind, args)
     tool = _tool(kind) if kind != "resize" else None
     if kind != "resize" and not tool:
-        raise ValueError("未找到 Blender" if kind == "split" else "未找到 Bambu Studio")
+        raise ValueError(
+            "未找到 Blender" if kind in ("split", "prepare") else "未找到 Bambu Studio"
+        )
     key = (ws.path, live["id"])
     with _lock:
         if key in _jobs and _jobs[key].public["status"] == "running":

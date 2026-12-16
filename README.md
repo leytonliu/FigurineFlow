@@ -18,7 +18,7 @@
 <p align="center">
   <img src="https://img.shields.io/github/v/release/leytonliu/FigurineFlow?color=8259ef" alt="最新版本">
   <img src="https://img.shields.io/badge/Python-3.11%2B-3676ab" alt="Python 3.11 及以上">
-  <img src="https://img.shields.io/badge/agent-Codex%20%7C%20Claude%20Code-f97316" alt="Codex 与 Claude Code">
+  <img src="https://img.shields.io/badge/agent-Antigravity%20%7C%20Codex%20%7C%20Claude%20Code-f97316" alt="Antigravity、Codex 与 Claude Code">
   <img src="https://img.shields.io/badge/license-MIT-64748b" alt="MIT 许可">
 </p>
 
@@ -33,7 +33,11 @@
 
 我做马里奥的时候，最费工夫的是那些要等拼起来才看得出的问题。比如眼睛从正面看刚刚好，转到侧面才发现眼窝切深了，露出一圈槽壁。改完还得记得换掉哪几件、重切哪几盘、更新说明书里的哪张图。
 
-我把这套做手办的流程整理成了 **一个本地工作台和 [11 个项目技能](.agents/skills)**。你可以在浏览器里检查每一步，把具体修改交给 Codex 或 Claude Code，再回到原来的角度看结果。已经有模型或 3MF 的话，直接从中途开始就行。
+我把这套做手办的流程整理成了 **一个本地工作台和 [12 个项目技能](.agents/skills)**。你可以在浏览器里从 1 张参考图出发，先生成标准多视图、经 Tripo 生成并补面出三维母版，再把精修、分色拆件和摆盘交给 Antigravity、Codex 或 Claude Code。已有补面原件可以直接从「造型检查」开始，已有分色零件或 3MF 可以接续拆件或摆盘。
+
+**角色造型以 Tripo 分件补面后的原始 GLB 为准。** 新角色依次在 Tripo 完成多视图建模、语义分件、补面。工作台读取原件的网格节点和开放边，你确认来源后锁定 SHA-256。代理在副本上定尺、修局部曲面、分色和设计接口。整体姿态或表情偏差太大时，回 Tripo 调整。
+
+已有补面 GLB 时，拖入工作台，确认原件后点 **拆件 → 本机工具 → 生成 Blender 工作副本**。工作台整组缩放并保留节点的相对位置，一并生成来源记录。[查看操作步骤](docs/quickstart.md) · [命令行定尺](docs/cli.md)
 
 ### 能做什么
 
@@ -62,14 +66,13 @@
 
 | 预览 | 步骤 | 这一关看什么 |
 | :---: | --- | --- |
-| <img src="examples/mario/views.webp" width="168" alt="早期六视图"> | **01 · [参考与定尺](.agents/skills/reference-analysis/SKILL.md)** | 选主图、定总高，标清角色左右。侧视图看鼻尖和帽檐，仰视图补鞋底。 |
-| <img src="examples/mario/stitch.webp" width="168" alt="背带裤走线细节"> | **02 · [造型与修面](.agents/skills/figurine-modeling/SKILL.md)** | 对照同机位的修前修后图，换个角度看表情、高光和衣物走线。 |
-| <img src="examples/mario/split.webp" width="168" alt="早期分色方案"> | **03 · [分色拆件](.agents/skills/color-partition/SKILL.md)** | 编件号、配颜色，选接缝与贴合面。检查单件是否封闭，拆开后能否平稳打印。 |
-| <img src="examples/mario/socket.webp" width="168" alt="眼窝修前修后"> | **04 · [装配试配](.agents/skills/figurine-assembly/SKILL.md)** | 检查插入方向、侧隙和止挡。先试装小件，特别留意从斜侧面才能看到的缝。 |
-| <img src="examples/mario/nose.webp" width="168" alt="鼻子的 Z 缝位置"> | **05 · [摆盘与导出](.agents/skills/figurine-print-planner/SKILL.md)** | 比较不同朝向的着床、层纹和支撑痕。像鼻子这样只有一面外露的零件，优先把 Z 缝藏到背面。 |
-| <img src="docs/plates.png" width="168" alt="九盘的零件与复切记录"> | **06 · [逐盘复切](.agents/skills/fdm-print-validation/SKILL.md)** | 以定版 3MF 为准逐盘切片。核对盘号和警告，在预览里查首层、支撑和外墙起点。 |
-| <img src="examples/mario/eyes.webp" width="168" alt="眼睛局部细节"> | **07 · [实打验证](.agents/skills/physical-proof/SKILL.md)** | 先干装，检查松紧、色缝和站姿。拍下实物，把材料和试装结果记在同一版里。 |
-| <img src="examples/mario/badge.webp" width="168" alt="帽徽装配图解"> | **08 · [拼装与发布](.agents/skills/figurine-assembly-guide/SKILL.md)** | 对照最终盘表编排说明书。检查左右、件号和安装顺序，再整理 PDF、找件表与发布资料。 |
+| <img src="examples/mario/hero.webp" width="168" alt="单张参考原图"> | **01 · [原图](.agents/skills/multiview-tripo/SKILL.md)** | 只需拖入 1 张参考图并定目标总高，直接交给代理生成正/左/右/背标准四视图。 |
+| <img src="examples/mario/views.webp" width="168" alt="标准多视图对照"> | **02 · [多视图](.agents/skills/multiview-tripo/SKILL.md)** | 与原图并排检查四视图是否一致；有问题点图标记重画单张，确认后送 Tripo 生成并补面。 |
+| <img src="examples/mario/stitch.webp" width="168" alt="造型对照与细节"> | **03 · [造型检查](.agents/skills/figurine-modeling/SKILL.md)** | 旋转 Tripo 3D 母版与原图并排对照，锁最终毫米高；局部瑕疵点图修面，体形不对回 Tripo 重出。 |
+| <img src="examples/mario/socket.webp" width="168" alt="拆件与眼窝修前修后"> | **04 · [拆件](.agents/skills/color-partition/SKILL.md)** | 拖动爆炸滑杆看分色件与平背浅槽/D 榫，点击零件提改缝或试配。 |
+| <img src="docs/plates.png" width="168" alt="九盘与复切记录"> | **05 · [摆盘](.agents/skills/figurine-print-planner/SKILL.md)** | 同屏看按色分盘、Z 缝、层高与逐盘复切结果，不满意点盘提调整。 |
+| <img src="examples/mario/eyes.webp" width="168" alt="眼睛局部细节"> | **06 · [实打](.agents/skills/physical-proof/SKILL.md)** | 传实拍图核对干装松紧与站姿，有问题一键局部返工只换对应 STL。 |
+| <img src="examples/mario/badge.webp" width="168" alt="帽徽装配图解"> | **07 · [发布](.agents/skills/figurine-assembly-guide/SKILL.md)** | 从定版 3MF 一键排版高清 A4 拼装指南、找件表与最终交付包。 |
 
 ## 开始使用
 
@@ -103,7 +106,7 @@ python -X utf8 flow.py
 
 **第一次用，建议试试切一顶帽盖。** 在项目库选择「小灯菇」→「打开示例副本」，选 `02-orange.stl`，法向选 Z，填入 46 mm。点「预览切面」，转一圈看看交线。安装了 Blender 就可以点「执行拆件」。这个坐标只适用于示例帽盖。
 
-[跟着图解走完一次制作](docs/quickstart.md) · [命令行与工具配置](docs/cli.md) · [版本与验收原理](docs/design.md)
+[跟着图解走完一次制作](docs/quickstart.md) · [零弯路标准流程与避坑指南](docs/golden-path.md) · [命令行与工具配置](docs/cli.md) · [版本与验收原理](docs/design.md)
 
 ## 怎么请代理修改
 

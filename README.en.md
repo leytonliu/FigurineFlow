@@ -31,7 +31,7 @@
 
 ## What is FigurineFlow?
 
-FigurineFlow runs in your browser on your own computer. Start with reference photos, an existing mesh, or a Bambu Studio project. Review each stage yourself and use the [11 project skills](.agents/skills) to give Codex or Claude Code a specific modeling task.
+FigurineFlow runs in your browser on your own computer. Start with reference photos, a completed Tripo GLB, existing print parts, or a Bambu Studio project. Review each stage yourself and use the [12 project skills](.agents/skills) to give Codex or Claude Code a specific modeling task.
 
 <table>
   <tr>
@@ -54,20 +54,19 @@ The first eye design used two tiny white highlights as separate pieces. Building
   <sub>Final assembly render and finished print</sub>
 </p>
 
-### Eight stages
+### Seven stages
 
 The interface is in Simplified Chinese. The labels below match the navigation bar. Start at the stage that fits the files you already have.
 
 | Preview | Stage | What to check |
 | :---: | --- | --- |
-| <img src="examples/mario/views.webp" width="155" alt="Reference views"> | **1 · 参考**<br>Reference | Set the height in millimeters and mark the features to preserve. |
-| <img src="examples/mario/stitch.webp" width="155" alt="Seam detail"> | **2 · 造型**<br>Model | Compare the silhouette, expression, and surface under matching views. |
-| <img src="examples/mario/split.webp" width="155" alt="Early color split"> | **3 · 拆件**<br>Split | Assign part IDs and colors. Check closed meshes and visible seams. |
-| <img src="examples/mario/socket.webp" width="155" alt="Eye socket before and after repair"> | **4 · 试配**<br>Fit | Check clearances, insertion paths, and gaps from the side. |
-| <img src="examples/mario/nose.webp" width="155" alt="Seam placement on the nose"> | **5 · 摆盘**<br>Layout | Group by color and check bed contact, supports, and Z seams in the slicer. |
-| <img src="docs/plates.png" width="155" alt="Plate inspector"> | **6 · 复切**<br>Slice | Slice each plate from the final 3MF and inspect warnings and toolpaths. |
-| <img src="examples/mario/eyes.webp" width="155" alt="Eye parts"> | **7 · 实打**<br>Print | Photograph the test print. Dry-fit the parts before applying glue. |
-| <img src="examples/mario/badge.webp" width="155" alt="Assembly drawing of the cap badge"> | **8 · 发布**<br>Publish | Match the guide to the final parts list, then review the PDF before sharing. |
+| <img src="examples/mario/hero.webp" width="155" alt="Reference views"> | **1 · 原图**<br>Reference | Set the height in millimeters and mark the features to preserve. |
+| <img src="examples/mario/views.webp" width="155" alt="Reference views"> | **2 · 多视图**<br>Views | Check front, left, right and rear views together before starting a new Tripo model. |
+| <img src="examples/mario/stitch.webp" width="155" alt="Seam detail"> | **3 · 造型检查**<br>Review | Use the original GLB after Tripo segmentation and completion. Check open edges, confirm provenance and lock the file hash. |
+| <img src="examples/mario/split.webp" width="155" alt="Early color split"> | **4 · 拆件**<br>Split and fit | Scale the assembly in Blender. Refine the copy, split by color and test each joint. |
+| <img src="examples/mario/socket.webp" width="155" alt="Eye socket before and after repair"> | **5 · 摆盘**<br>Layout and slice | Group by color, choose orientations and re-slice each plate. Check supports and Z seams. |
+| <img src="examples/mario/eyes.webp" width="155" alt="Eye parts"> | **6 · 实打**<br>Print | Photograph the test print. Dry-fit the parts before applying glue. |
+| <img src="examples/mario/badge.webp" width="155" alt="Assembly drawing of the cap badge"> | **7 · 发布**<br>Publish | Match the guide to the final parts list, then review the PDF before sharing. |
 
 ## Quick start
 
@@ -122,6 +121,6 @@ Select **返工** (Redo), choose only the files to replace, and describe the cha
 - Complex modeling and shaped recesses require a creator or agent using modeling tools. The layout planner estimates rectangular footprints. Confirm clearances, supports, and the final 3MF in Bambu Studio.
 - You control printing and publication. The public Mario walkthrough contains images and records only. Its original meshes and print project are excluded.
 
-[Illustrated walkthrough](docs/quickstart.md) · [CLI reference](docs/cli.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/leytonliu/FigurineFlow/issues)
+[Illustrated walkthrough](docs/quickstart.md) · [Zero-detour workflow (ZH)](docs/golden-path.md) · [CLI reference](docs/cli.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/leytonliu/FigurineFlow/issues)
 
 The code, skills, templates, and original Bud example use the [MIT License](LICENSE). Mario imagery and associated character and trademark rights are outside that license. The staged workflow draws on [Charakuru](https://github.com/nanocle/Charakuru), and [React Bits](https://reactbits.dev/) inspired the interface.

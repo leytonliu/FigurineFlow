@@ -1,6 +1,6 @@
 // Assembly coordinates are preserved across files. All distances below are in millimetres.
-const maxFaces = 800000;
-const limit = () => Error("三角面总数超过 80 万，请分批查看或导入简化副本。");
+export const maxFaces = 1500000;
+const limit = () => Error("三角面总数超过 150 万，请分批查看或导入简化副本。");
 export const palette = ["ffdb9f", "ff6d30", "242133", "242133", "42b5ef", "ca9fff", "38d4b0"];
 const rgb = (hex) => hex.match(/../g).map((s) => parseInt(s, 16) / 255);
 const empty = () => [
@@ -397,6 +397,7 @@ function controls(box, canvas, parts, gpu, gl, pendingCut) {
   const assembly = empty();
   parts.forEach((part) => include(assembly, part.bounds));
   const origin = midpoint(assembly);
+  const tripo = parts.every((p) => p.file.stats?.tripo_parts);
   const presets = {
     free: [-0.39, 0.21],
     front: [0, 0],
@@ -413,7 +414,7 @@ function controls(box, canvas, parts, gpu, gl, pendingCut) {
   let selected = null,
     solo = null,
     wire = false,
-    neutral = false;
+    neutral = tripo;
   const hidden = new Set();
   const shown = (p) => (solo ? p === solo : !hidden.has(p));
   const plane = one(".v-plane"),
@@ -676,6 +677,7 @@ function controls(box, canvas, parts, gpu, gl, pendingCut) {
     const obj = parts.some((p) => /\.obj$/i.test(p.file.name));
     one(".v-info b").textContent = part
       ? (part === cut?.part ? "切面 · " : "") + part.name
+      : tripo ? "Tripo 原件尺寸 · 定尺前，未加载贴图"
       : "装配尺寸" + (glb ? " · GLB 米转毫米，未加载贴图" : "") + (obj ? " · OBJ 按毫米读取" : "");
     one(".v-info span").textContent =
       dimensions(part?.bounds || assembly)
@@ -733,7 +735,7 @@ function controls(box, canvas, parts, gpu, gl, pendingCut) {
     hidden.clear();
     solo = null;
     wire = false;
-    neutral = false;
+    neutral = tripo;
     panMode = false;
     spread = 0;
     mode = "free";

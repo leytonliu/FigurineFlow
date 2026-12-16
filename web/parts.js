@@ -17,10 +17,11 @@ const columns = [
   "notes",
   "sha256",
 ];
-export const pieces = (p) => p.steps[2].files.filter((f) => /\.stl$/i.test(f.name));
+const splitStep = (p) => p.steps.find((s) => s.id === "split") || p.steps[2];
+export const pieces = (p) => (splitStep(p)?.files || []).filter((f) => /\.stl$/i.test(f.name));
 export async function materialise(p) {
   const stls = pieces(p),
-    source = p.steps[2].files.find((f) => f.name === name);
+    source = (splitStep(p)?.files || []).find((f) => f.name === name);
   if (!stls.length) return;
   let records = [];
   if (source) {

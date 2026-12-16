@@ -31,7 +31,7 @@ class JobTests(unittest.TestCase):
         return p, dict(file=current(p)["files"][0]["key"], axis="Z", position=46)
 
     def plate(self):
-        p = self.ws.create("Slice", 180, "slice")
+        p = self.ws.create("Slice", 180, "layout")
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
             z.writestr("3D/3dmodel.model", "<model/>")
@@ -61,13 +61,17 @@ class JobTests(unittest.TestCase):
             source = current(p)["files"][0]
             if stage == "source":
                 p = self.ws.update(p, "approve", checks=STAGES[0]["checks"], note="input")
+                p = self.ws.attach(p, "front.png", io.BytesIO(b"png"), 3)
+                p = self.ws.update(p, "approve", checks=STAGES[1]["checks"], note="views")
             with patch("studio.jobs._tool", side_effect=AssertionError("external tool")):
                 start_job(self.ws, p, "resize", file=source["key"], height=180)
                 done = self.result(p)
             self.assertEqual(done["status"], "done", done)
             latest = self.ws.read(p["id"])
             self.assertEqual(len(current(latest)["files"]), 1)
-            self.assertTrue(needs(latest))  # a model still needs visual evidence
+            self.assertEqual(needs(latest), ["glb"])
+            with self.assertRaises(ValueError):
+                self.ws.update(latest, "approve")
             result = current(latest)["files"][0]
             self.assertEqual(
                 result["stats"]["bounds"], [[-168.75, -168.75, 0], [168.75, 168.75, 180]]
@@ -190,7 +194,7 @@ class JobTests(unittest.TestCase):
             self.assertEqual(done["status"], "done", done)
             self.assertIn("1 盘有警告", done["message"])
             newest = self.ws.read(p["id"])
-            self.assertEqual(current(newest)["id"], "slice")
+            self.assertEqual(current(newest)["id"], "layout")
             check_slices(newest, self.ws.path / p["id"])
 
     @unittest.skipUnless(os.getenv("FIGURINEFLOW_TEST_BLENDER") == "1", "opt-in local Blender run")

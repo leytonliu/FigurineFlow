@@ -45,7 +45,7 @@ class LibraryTests(unittest.TestCase):
         )
 
     def test_configure_until_review_then_rename(self):
-        p = self.ws.create("Fit", 100, "fit")
+        p = self.ws.create("Fit", 100, "split")
         p = self.ws.update(p, "configure", title=" Fit v2 ", height="150.5", brief="joint")
         self.assertEqual((p["title"], p["height"], p["brief"]), ("Fit v2", 150.5, "joint"))
         for bad in (True, 0, float("nan"), "inf", -0.1):
@@ -54,7 +54,7 @@ class LibraryTests(unittest.TestCase):
         for bad in ("", " \n ", "X" * 101, 0, "two\nlines"):
             with self.subTest(title=bad), self.assertRaises(ValueError):
                 self.ws.update(p, "rename", title=bad)
-        p = self.approve(self.attach(p, "fit.csv"), note="checked")
+        p = self.approve(self.attach(p, "part.blend"), note="checked")
         with self.assertRaises(ValueError):
             self.ws.update(p, "configure", height="150")
         with self.assertRaises(ValueError):
@@ -170,7 +170,7 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(current(p)["focus"], ["left.png"])
         self.assertNotIn("checks", current(p))
         self.assertNotIn("fields", current(p))
-        self.assertEqual(p["steps"][1], dict(id="model", files=[], note=""))
+        self.assertEqual(p["steps"][1], dict(id="views", files=[], note=""))
         with self.assertRaises(ValueError):
             self.approve(p, note="missing left")
         self.assertIn(left["key"], self.ws.prompt(p))
@@ -248,6 +248,100 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(len(list(folder.iterdir())), 3)
         self.assertEqual(old["rev"], 2)
         self.assertEqual(self.ws.read(p["id"]), p)
+
+    def test_legacy_eight_stage_project_migrates_seamlessly(self):
+        import json
+        import sqlite3
+        from contextlib import closing
+        from studio.inspectors import digest
+
+        pid = "legacy123456"
+        folder = self.ws.path / pid
+        folder.mkdir()
+        (folder / "a.stl").write_bytes(b"fitdata")
+        (folder / "b.json").write_bytes(b"{}")
+        legacy = {
+            "id": pid,
+            "title": "Legacy",
+            "height": 180.0,
+            "brief": "",
+            "archived": False,
+            "demo": False,
+            "rev": 1,
+            "start": 2,
+            "index": 5,
+            "updated": "2026-12-01T00:00:00+00:00",
+            "event": "old",
+            "steps": [
+                {"id": "source", "files": [], "note": ""},
+                {"id": "model", "files": [], "note": ""},
+                {"id": "split", "files": [], "note": "split note"},
+                {
+                    "id": "fit",
+                    "files": [
+                        {
+                            "name": "fit.md",
+                            "key": "a.stl",
+                            "sha256": digest(folder / "a.stl"),
+                            "size": 7,
+                            "stats": {},
+                        }
+                    ],
+                    "note": "fit note",
+                },
+                {"id": "layout", "files": [], "note": ""},
+                {
+                    "id": "slice",
+                    "files": [
+                        {
+                            "name": "slices.json",
+                            "key": "b.json",
+                            "sha256": digest(folder / "b.json"),
+                            "size": 2,
+                            "stats": {},
+                        }
+                    ],
+                    "note": "slice note",
+                },
+                {"id": "print", "files": [], "note": ""},
+                {"id": "guide", "files": [], "note": ""},
+            ],
+        }
+        with closing(sqlite3.connect(self.ws.db)) as db, db:
+            db.execute("INSERT INTO revisions VALUES (?,?,?)", (pid, 1, json.dumps(legacy)))
+        loaded = self.ws.read(pid)
+        self.assertEqual([s["id"] for s in loaded["steps"]], [s["id"] for s in STAGES])
+        self.assertEqual((loaded["start"], loaded["index"]), (3, 4))
+        self.assertEqual([f["name"] for f in loaded["steps"][3]["files"]], ["fit.md"])
+        self.assertEqual([f["name"] for f in loaded["steps"][4]["files"]], ["slices.json"])
+        self.assertIn("fit note", loaded["steps"][3]["note"])
+        self.ws.verify(loaded)
+
+        # Also ensure a legacy 6-stage record migrates cleanly into the 7-stage schema.
+        pid6 = "legacy6stage"
+        (self.ws.path / pid6).mkdir()
+        legacy6 = {
+            "id": pid6,
+            "title": "Legacy6",
+            "height": 180.0,
+            "brief": "",
+            "archived": False,
+            "demo": False,
+            "rev": 1,
+            "start": 0,
+            "index": 1,
+            "updated": "2026-12-02T00:00:00+00:00",
+            "event": "old6",
+            "steps": [
+                {"id": sid, "files": [], "note": ""}
+                for sid in ("source", "model", "split", "layout", "print", "guide")
+            ],
+        }
+        with closing(sqlite3.connect(self.ws.db)) as db, db:
+            db.execute("INSERT INTO revisions VALUES (?,?,?)", (pid6, 1, json.dumps(legacy6)))
+        loaded6 = self.ws.read(pid6)
+        self.assertEqual([s["id"] for s in loaded6["steps"]], [s["id"] for s in STAGES])
+        self.assertEqual((loaded6["start"], loaded6["index"]), (0, 2))
 
 
 if __name__ == "__main__":

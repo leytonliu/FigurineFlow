@@ -27,7 +27,24 @@ python -X utf8 flow.py new "小灯菇试配" --height 64 --start split
 python -X utf8 flow.py list
 ```
 
-`--height` 的单位为毫米。`--start` 可选 `source`、`model`、`split`、`fit`、`layout`、`slice`、`print`、`guide`，默认从参考阶段开始。完整定义见 [stages.json](../studio/stages.json)。
+`--height` 的单位为毫米。`--start` 可选 `source`、`views`、`model`、`split`、`layout`、`print`、`guide`，默认从原图阶段开始。完整定义见 [stages.json](../studio/stages.json)。
+
+## 从 Tripo 补面原件开始
+
+```sh
+python -X utf8 flow.py inspect "补面后.glb"
+python -X utf8 flow.py new "我的手办" --height 180 --start model
+python -X utf8 flow.py add PROJECT_ID --rev REV "补面后.glb"
+```
+
+用上一条命令返回的项目 ID 和当前版本号替换占位符。在浏览器「造型检查」核对原件、开口和同角度对照图，确认来自 Tripo 分件后的补面结果。进入拆件后重新查询版本。
+
+```sh
+python -X utf8 flow.py status PROJECT_ID
+python -X utf8 flow.py prepare PROJECT_ID --rev REV
+```
+
+`prepare` 调用本机 Blender，校验锁定的 SHA-256，将所有节点一起等比定尺，最低点归零。在独立目录生成 `tripo-working.blend` 和 `tripo-source.json`，记录来源、节点、变换和高度。已有精修副本时直接接续，避免从原件重复开始。命令不会请求云端生成、修补网格或自动通过审阅。
 
 ## 和代理交接
 
@@ -62,10 +79,10 @@ python -X utf8 flow.py verify PROJECT_ID
 python -X utf8 flow.py slice "model.3mf" --studio "C:/Program Files/Bambu Studio/bambu-studio.exe" --out work/slice-01
 ```
 
-工具保持原有摆向和位置，按盘保存日志和刀路，生成 [slices.json](../examples/mario/slices.json)。用命令行复切后把报告登记到工作台。若从复切直接起步，还需登记对应的 3MF。相同源文件、切片器和预设可以续跑。外部预设或环境发生变化时换新目录。正挤出计数只能说明检测到挤出动作，仍要查看实际预览。
+工具保持原有摆向和位置，按盘保存日志和刀路，生成 [slices.json](../examples/mario/slices.json)。用命令行复切后把报告登记到工作台。复切与摆盘共用同一阶段，须同时登记对应的 3MF。相同源文件、切片器和预设可以续跑。外部预设或环境发生变化时换新目录。正挤出计数只能说明检测到挤出动作，仍要查看实际预览。
 
 ## 文件与验证范围
 
-单个登记文件上限 512 MiB。WebGL 预览支持二进制 STL、OBJ 和内嵌未压缩的静态 GLB，单文件上限 40 MiB、总计至多 80 万三角面。STL 超过 15 万面时，未配对边统计为 `null`，不能按零处缺陷处理。
+单个登记文件上限 512 MiB。WebGL 预览支持二进制 STL、OBJ 和内嵌未压缩的静态 GLB，单文件上限 40 MiB、总计至多 150 万三角面。STL 超过 15 万面时，未配对边统计为 `null`，不能按零处缺陷处理。
 
 主要验证环境为 Windows、Python 3.13、Chrome、Blender 5.3 和 Bambu Studio 02.09.02.62。其他系统和软件版本需要另外验证。回归测试入口见[参与开发](../CONTRIBUTING.md)。

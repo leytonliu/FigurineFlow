@@ -9,6 +9,8 @@ from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from .tripo import inspect_glb
+
 
 def digest(path):
     with Path(path).open("rb") as stream:
@@ -108,6 +110,8 @@ def inventory(path):
 
 
 def inspect(path):
+    if path.suffix.lower() == ".glb":
+        return inspect_glb(path)
     if path.suffix.lower() == ".stl":
         return stl(path)
     if path.suffix.lower() == ".3mf":
